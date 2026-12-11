@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { fixtureSource } from "./error-source";
 import { containsToken } from "./secrets";
 import {
   type Author,
@@ -193,5 +194,6 @@ export function createFixturePorts(dir: string): Ports {
     },
   };
 
-  return { github, errors: null, probes: null, notify: null };
+  const errors = existsSync(join(dir, "errors", "events.json")) ? fixtureSource(dir) : null;
+  return { github, errors, probes: null, notify: null };
 }

@@ -1,19 +1,41 @@
+import { type Config, getConfig } from "./config";
+import { fixtureSource, httpJsonSource } from "./error-source";
 import { createFixturePorts } from "./fixture-port";
 import { createGitHubPort } from "./github-port";
-import type { Ports, TokenSource } from "./types";
+import type { ErrorSource, Ports, TokenSource } from "./types";
 
 export type GetPortsOptions = {
-  /** Accepted so tools can pass `tokenSourceFor(ctx)`; later phases hand it to the error source and probes. */
+  /** Accepted so tools can pass `tokenSourceFor(ctx)`; the http error source asks it for a Connect bearer per request. */
   tokens?: TokenSource;
   env?: NodeJS.ProcessEnv;
+  config?: Config;
 };
+
+function errorSourceFor(config: Config, tokens: TokenSource | undefined): ErrorSource | null {
+  const source = config.errorSource;
+  if (source === null) return null;
+  if (source.kind === "fixture") return fixtureSource(source.path);
+  if (tokens === undefined) return null;
+  const { connector, scopes, audience } = source;
+  return httpJsonSource(source.url, () =>
+    tokens({ connector, scopes, ...(audience === null ? {} : { audience }) }),
+  );
+}
 
 /**
  * With `QA_AGENT_FIXTURES` set, the fixture ports for that directory and nothing real is
- * constructed. Otherwise the real GitHub port; phases 7 and 10 fill `errors`, `probes`, `notify`.
+ * constructed. Otherwise the real GitHub port and the configured error source; phase 10 fills
+ * `probes` and `notify`.
  */
 export function getPorts(opts: GetPortsOptions = {}): Ports {
-  const dir = (opts.env ?? process.env).QA_AGENT_FIXTURES;
+  const env = opts.env ?? process.env;
+  const dir = env.QA_AGENT_FIXTURES;
   if (dir) return createFixturePorts(dir);
-  return { github: createGitHubPort(), errors: null, probes: null, notify: null };
+  const config = opts.config ?? getConfig(env);
+  return {
+    github: createGitHubPort(),
+    errors: errorSourceFor(config, opts.tokens),
+    probes: null,
+    notify: null,
+  };
 }
