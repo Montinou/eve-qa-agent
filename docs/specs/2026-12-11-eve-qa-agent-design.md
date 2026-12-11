@@ -93,7 +93,8 @@ One rule set, one helper module `agent/lib/authorize.ts`, called in the **first 
 |---|---|
 | `guard_sweep`, `integrity_check` | only `isScheduleAuth(ctx.session.auth.current)` |
 | `select_tests` | a commenter with write permission, or the CI principal (`isCiPrincipal`), or `localDev()` |
-| `triage_run`, `propose_fix` | a commenter with write permission (`requireWriter`), or, for `triage_run` only, the CI turn started by `onWorkflowRun` (`attributes.kind` is `"ci-turn"`, set only by the hook) |
+| `triage_run` | a commenter with write permission (`requireWriter`), or the CI turn started by `onWorkflowRun` (`attributes.kind` is `"ci-turn"`, set only by the hook), or `localDev()` |
+| `propose_fix` | a commenter with write permission (`requireWriter`) |
 | `guard_command`, via GitHub | a commenter with write permission |
 | `guard_command`, via Slack | read verbs `status` and `chronic`: any caller from the Slack channel whose auth passes the identity checks below; state-changing verbs `mute` and `investigate`: the admin allowlist |
 
