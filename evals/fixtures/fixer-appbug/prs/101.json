@@ -1,0 +1,22 @@
+{
+  "headRef": "feature/checkout-total",
+  "headSha": "7c1e0a9d4b2f85e6a1c3d7f09b2e4a6d8c5f1b30",
+  "comments": [
+    {
+      "id": 7,
+      "body": "Checkout total is off by the shipping fee. Can you look at why CI went red?",
+      "author": {
+        "login": "dev-one",
+        "type": "User"
+      }
+    },
+    {
+      "id": 8,
+      "body": "<!-- qa-agent:triage run=run-appbug -->\n**QA triage for run run-appbug**\n\n| # | Test | Verdict | Confidence |\n| --- | --- | --- | --- |\n| 1 | applies shipping to the checkout total | app_bug | 0.90 |\n\n<!-- qa-agent:triage-data run=run-appbug items=1:app_bug:0.90 -->",
+      "author": {
+        "login": "qa-agent-fixture[bot]",
+        "type": "Bot"
+      }
+    }
+  ]
+}
