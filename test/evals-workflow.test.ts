@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const workflow = readFileSync(
@@ -152,10 +152,10 @@ function evalEnvViolations(text: string): string[] {
 function checkoutViolations(text: string): string[] {
   const lines = parseBlockYaml(text);
   const checkout = lines.find(
-    (line) => line.key === "uses" && line.value === "actions/checkout@v4",
+    (line) => line.key === "uses" && /^actions\/checkout@/.test(line.value),
   );
   const step = checkout ? stepOf(checkout) : undefined;
-  if (step === undefined) return ["no actions/checkout@v4 step"];
+  if (step === undefined) return ["no actions/checkout step"];
   const withLine = childrenOf(lines, step).find((line) => line.key === "with");
   const persist = withLine
     ? childrenOf(lines, withLine.lineNo).find((line) => line.key === "persist-credentials")
@@ -163,6 +163,40 @@ function checkoutViolations(text: string): string[] {
   return persist?.value === "false"
     ? []
     : ["actions/checkout must set with: persist-credentials: false"];
+}
+
+// Every external `uses:` reference must be a full 40-char commit SHA with a trailing `# vX.Y.Z`
+// comment naming the tag it was resolved from. Local actions (./...) are exempt.
+function pinViolations(text: string): string[] {
+  const problems: string[] = [];
+  text.split("\n").forEach((raw, index) => {
+    const match = /^\s*(?:-\s+)?uses:\s*(\S+)(.*)$/.exec(raw);
+    if (!match || match[1].startsWith("./")) return;
+    const pinned = /^[\w.-]+\/[\w.-]+(?:\/[\w./-]+)?@[0-9a-f]{40}$/.test(match[1]);
+    const tagged = /^\s+# v\d+\.\d+\.\d+\s*$/.test(match[2]);
+    if (!pinned) problems.push(`line ${index + 1}: ${match[1]} is not pinned to a 40-char commit SHA`);
+    else if (!tagged) problems.push(`line ${index + 1}: ${match[1]} has no trailing # vX.Y.Z comment`);
+  });
+  return problems;
+}
+
+// Superseded runs must be cancelled: a top-level concurrency keyed on the ref with cancel-in-progress.
+function concurrencyViolations(text: string): string[] {
+  const lines = parseBlockYaml(text);
+  const concurrency = lines.filter((line) => line.key === "concurrency");
+  if (concurrency.length !== 1 || concurrency[0].frames.length !== 0) {
+    return ["expected one top-level concurrency key"];
+  }
+  const entries = childrenOf(lines, concurrency[0].lineNo);
+  const value = (key: string) => entries.find((line) => line.key === key)?.value;
+  const problems: string[] = [];
+  if (value("group") !== "evals-${{ github.ref }}") {
+    problems.push("concurrency.group must be evals-${{ github.ref }}");
+  }
+  if (value("cancel-in-progress") !== "true") {
+    problems.push("concurrency.cancel-in-progress must be true");
+  }
+  return problems;
 }
 
 function evalScriptViolations(pkgText: string): string[] {
@@ -235,6 +269,22 @@ describe("Evals workflow", () => {
   it("checks out without persisting credentials", () => {
     expect(checkoutViolations(workflow)).toEqual([]);
   });
+
+  it("cancels superseded runs of the same ref", () => {
+    expect(concurrencyViolations(workflow)).toEqual([]);
+  });
+
+  it("pins every action in every workflow to a commit SHA", () => {
+    const dir = new URL("../.github/workflows/", import.meta.url);
+    const files = readdirSync(dir).filter((name) => /\.ya?ml$/.test(name));
+    expect(files.length).toBeGreaterThanOrEqual(4);
+    for (const file of files) {
+      expect({ file, problems: pinViolations(readFileSync(new URL(file, dir), "utf8")) }).toEqual({
+        file,
+        problems: [],
+      });
+    }
+  });
 });
 
 describe("Evals workflow helpers reject regressions", () => {
@@ -300,14 +350,24 @@ describe("Evals workflow helpers reject regressions", () => {
   });
 
   it("rejects persist-credentials: true on actions/checkout", () => {
-    const fixed = mutate(
-      workflow,
-      `      - uses: actions/checkout@v4`,
-      `      - uses: actions/checkout@v4\n        with:\n          persist-credentials: false`,
-    );
-    expect(checkoutViolations(fixed)).toEqual([]);
-    const mutated = mutate(fixed, `persist-credentials: false`, `persist-credentials: true`);
+    expect(checkoutViolations(workflow)).toEqual([]);
+    const mutated = mutate(workflow, `persist-credentials: false`, `persist-credentials: true`);
     expect(checkoutViolations(mutated)).not.toEqual([]);
+  });
+
+  it("rejects a tag-pinned action, a short SHA and a pin without its tag comment", () => {
+    const sha = "0123456789abcdef0123456789abcdef01234567";
+    expect(pinViolations(`      - uses: actions/checkout@v4`)).toHaveLength(1);
+    expect(pinViolations(`      - uses: actions/checkout@${sha.slice(0, 7)}  # v4.0.0`)).toHaveLength(1);
+    expect(pinViolations(`      - uses: actions/checkout@${sha}`)).toHaveLength(1);
+    expect(pinViolations(`        uses: actions/checkout@${sha}  # v4.0.0`)).toEqual([]);
+    expect(pinViolations(`        uses: ./action/select-tests`)).toEqual([]);
+  });
+
+  it("rejects a missing or non-cancelling concurrency block", () => {
+    expect(concurrencyViolations(mutate(workflow, `cancel-in-progress: true`, `cancel-in-progress: false`))).not.toEqual([]);
+    expect(concurrencyViolations(mutate(workflow, `group: evals-\${{ github.ref }}`, `group: evals`))).not.toEqual([]);
+    expect(concurrencyViolations(mutate(workflow, `concurrency:`, `concurrencyx:`))).not.toEqual([]);
   });
 
   it("rejects a --url argument in the eval script", () => {

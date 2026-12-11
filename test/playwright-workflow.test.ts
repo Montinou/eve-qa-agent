@@ -61,7 +61,7 @@ describe("playwright workflow", () => {
     const test = job("test");
     expect(test).toMatch(/working-directory: examples\/demo-app\s+run: npx playwright test --shard=\$\{\{ matrix\.shard \}\}\/2/);
     expect(test).toMatch(
-      /uses: actions\/upload-artifact@v\d\s+with:\s+name: blob-report-\$\{\{ matrix\.shard \}\}\s+path: examples\/demo-app\/blob-report/,
+      /uses: actions\/upload-artifact@[0-9a-f]{40}\s+# v\d+\.\d+\.\d+\s+with:\s+name: blob-report-\$\{\{ matrix\.shard \}\}\s+path: examples\/demo-app\/blob-report/,
     );
   });
 
@@ -73,7 +73,7 @@ describe("playwright workflow", () => {
     const merge = job("merge");
     expect(merge).toMatch(/needs: test/);
     expect(merge).toMatch(/if: \$\{\{ !cancelled\(\) && needs\.test\.result != 'skipped' \}\}/);
-    expect(merge).toMatch(/uses: actions\/download-artifact@v\d\s+with:\s+pattern: blob-report-\*\s+path: examples\/demo-app\/all-blob-reports\s+merge-multiple: true/);
+    expect(merge).toMatch(/uses: actions\/download-artifact@[0-9a-f]{40}\s+# v\d+\.\d+\.\d+\s+with:\s+pattern: blob-report-\*\s+path: examples\/demo-app\/all-blob-reports\s+merge-multiple: true/);
   });
 
   it("merges the blob reports into a JSON report named report.json", () => {
@@ -84,7 +84,7 @@ describe("playwright workflow", () => {
 
   it("uploads an artifact named playwright-report-json", () => {
     expect(job("merge")).toMatch(
-      /uses: actions\/upload-artifact@v\d\s+with:\s+name: playwright-report-json\s+path: examples\/demo-app\/report\.json\s+if-no-files-found: error/,
+      /uses: actions\/upload-artifact@[0-9a-f]{40}\s+# v\d+\.\d+\.\d+\s+with:\s+name: playwright-report-json\s+path: examples\/demo-app\/report\.json\s+if-no-files-found: error/,
     );
   });
 });
