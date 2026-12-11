@@ -6,7 +6,7 @@ This page takes you from a clean clone to the whole story running on your machin
 
 | You need | Why |
 |---|---|
-| Node 26 (`engines` in `package.json`) | The agent, the tests and the demo app |
+| Node 24 or later (Vercel runs 26.x, pinned in `engines`) | The agent, the tests and the demo app |
 | npm | The lockfile is `package-lock.json`; use `npm ci` |
 | `AI_GATEWAY_API_KEY`, only for the steps marked "model call" | Models go through AI Gateway. Everything else runs offline |
 
@@ -142,7 +142,7 @@ Read these four points before you run it.
 
 1. `npm run eval` is a pre-production step. It makes live model calls through AI Gateway, so it needs `AI_GATEWAY_API_KEY` and costs AI Gateway spend. Nothing in this repository runs it unless a key is present.
 2. The in-process Evals workflow (`.github/workflows/evals.yml`) runs `npm run eval -- --strict` only when the `AI_GATEWAY_API_KEY` repository secret exists. Without the secret it skips the eval step and spends nothing.
-3. eve evals cannot set a per-case identity, so every eval session runs as local dev. Who may run which tool is proven by unit tests, not evals: `test/authorize.test.ts`, `test/guard-command-tool.test.ts` and `test/propose-fix-tool.test.ts`.
+3. eve evals cannot set a per-case identity: a message session runs as local dev, and a schedule eval runs as the schedule's own identity. Who may run which tool is proven by unit tests, not evals: `test/authorize.test.ts`, `test/guard-command-tool.test.ts` and `test/propose-fix-tool.test.ts`.
 4. Evals use the fixture port and stubs for the model-called tools and the fixer's sandbox tools. They never reach Connect.
 
 [docs/05-evals.md](05-evals.md) explains each eval file.

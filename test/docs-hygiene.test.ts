@@ -45,6 +45,7 @@ const EMAIL_EXCEPTIONS: Record<string, string[]> = {
 // per file and per value. Every other file, test files included, is still scanned. Each value is written as
 // [prefix, rest] and joined at run time so that this file does not contain a token-looking string itself.
 const TOKEN_EXCEPTIONS: Record<string, Array<[string, string]>> = {
+  ".gitleaks.toml": [["xoxb-", "123456789012-abcdefghijklmnop"]],
   "test/connect-token.test.ts": [
     ["Bearer ", "abcdefghijklmnopqrstuvwxyz"],
     ["ghp_", "abcdefghijklmnopqrstuvwxyz0123456789"],

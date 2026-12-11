@@ -82,9 +82,9 @@ These are enforced in TypeScript and tested, not left to a prompt.
 
 ## Evals
 
-`npm run eval` runs every file below in process against the fixture port, with stubs only for model-called tools and the fixer's sandbox tools. It makes live model calls through AI Gateway, so it needs `AI_GATEWAY_API_KEY` and costs AI Gateway spend. It is a pre-production step and is not run in CI.
+`npm run eval` runs every file below in process against the fixture port, with stubs only for model-called tools and the fixer's sandbox tools. It makes live model calls through AI Gateway, so it needs `AI_GATEWAY_API_KEY` and costs AI Gateway spend. It is a pre-production step. The in-process Evals workflow runs it in CI only when the `AI_GATEWAY_API_KEY` repository secret exists.
 
-eve evals cannot set a per-case identity, so every eval session runs as local dev. Who may run which tool is proven by unit tests, not by evals: `test/authorize.test.ts`, `test/guard-command-tool.test.ts` and `test/propose-fix-tool.test.ts`.
+eve evals cannot set a per-case identity: a message session runs as local dev, and a schedule eval runs as the schedule's own identity. Who may run which tool is proven by unit tests, not by evals: `test/authorize.test.ts`, `test/guard-command-tool.test.ts` and `test/propose-fix-tool.test.ts`.
 
 | File | What it checks |
 |---|---|

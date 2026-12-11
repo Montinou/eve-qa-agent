@@ -36,7 +36,7 @@ const PATCH = [
 /**
  * Canned sandbox answers. Every tool the fixer subagent calls is stubbed: the diff hashes to the
  * proof's diffHash, and run_spec returns a proof signed with FIXER_PROOF_SECRET for the given exit code.
- * A stubbed fixer run never reaches propose_fix today; these rules are kept for the day it does.
+ * propose_fix refuses local dev before the fixer starts, so these sandbox stubs are never reached today; they are kept for the day an eval can run as a writer.
  */
 function fixerStubs(exitCode: number): ToolStub[] {
   const proof = signProof({ spec: SPEC, exitCode, diffHash: sha256Hex(PATCH), headSha: HEAD_SHA }, SECRET);
