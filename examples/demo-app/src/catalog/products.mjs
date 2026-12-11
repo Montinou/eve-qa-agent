@@ -5,8 +5,9 @@ const PRODUCTS = [
 ];
 
 export function listProducts({ query = "", fault } = {}) {
-  if (fault === "search-empty") return [];
   const needle = query.trim().toLowerCase();
+  // The fault breaks search only: an empty query is the plain listing and stays intact.
+  if (fault === "search-empty" && needle !== "") return [];
   return PRODUCTS.filter((p) => p.name.toLowerCase().includes(needle));
 }
 

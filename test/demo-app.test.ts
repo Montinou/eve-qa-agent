@@ -96,10 +96,16 @@ describe("demo app API", () => {
     expect(order.total).toBe("40.00");
   });
 
-  it("fault search-empty returns []", async () => {
+  it("fault search-empty returns [] for a non-empty query", async () => {
     const base = await start("search-empty");
-    expect(await (await fetch(`${base}/api/products`)).json()).toEqual([]);
     expect(await (await fetch(`${base}/api/products?q=lamp`)).json()).toEqual([]);
+  });
+
+  it("fault search-empty keeps the unfiltered list of three products", async () => {
+    const base = await start("search-empty");
+    expect(await (await fetch(`${base}/api/products`)).json()).toHaveLength(3);
+    expect(await (await fetch(`${base}/api/products?q=`)).json()).toHaveLength(3);
+    expect(await (await fetch(`${base}/api/products?q=%20`)).json()).toHaveLength(3);
   });
 
   it(
