@@ -23,7 +23,7 @@ export default defineSandbox(() => environment.open({ networkPolicy: openPolicy(
 export const FIXER_TOKEN_SHAPE_ERROR = "the diff contains a token-shaped string";
 export const FIXER_FILE_TOKEN_SHAPE_ERROR = "the file contains a token-shaped string, so it is not returned";
 
-/** For the tools that never run a spec: the logic takes deps, but read, write and diff use none of them. */
+/** For the tools that never run a spec: the logic takes deps, but read and diff use none of them, and write uses only appRoot (its path check). */
 export const NO_SPEC_RUNS: FixerDeps = { appRoot: "", proofSecret: null, runLimiter: { take: () => false } };
 
 /** What a tool needs from eve's context: the session's own sandbox. */

@@ -181,7 +181,7 @@ describe("createFixturePorts", () => {
     await gh.addLabels(1, ["qa-guard"]);
     await gh.updateIssueBody(1, "b");
     await gh.createIssue({ title: "t", body: "b", labels: ["qa-guard"] });
-    await gh.createDraftPr({ base: "main", branch: "qa/fix", patch: "p", title: "t", body: "b" });
+    await gh.createDraftPr({ base: "main", branch: "qa/fix", headSha: "a".repeat(40), patch: "p", title: "t", body: "b" });
     const ops = writes().map((w) => w.op);
     expect(ops).toEqual([
       "createComment",

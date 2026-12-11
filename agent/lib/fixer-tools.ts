@@ -89,7 +89,10 @@ export async function runWriteFile(
   const abs = resolveInRepo(input.path);
   if (abs === null) return outside;
   // The proof hashes `git diff`, which skips ignored paths, so a write anywhere else (node_modules, .env,
-  // the Playwright config) could change the run's result without showing in the diff.
+  // the Playwright config) could change the run's result without showing in the diff. This is a lexical check:
+  // it does not stop a write that follows a symlink, nor a fixer-written spec that changes node_modules or .git
+  // when run_spec runs it. The proof binds a run to a diff only against the fixer model, not against the
+  // checked-out code; CI on the head branch is the real gate.
   if (!underAppTests(abs, posix.join(REPO_ROOT, deps.appRoot))) {
     return { ok: false, error: "path must be under the app's tests/ directory" };
   }

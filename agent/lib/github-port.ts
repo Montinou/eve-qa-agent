@@ -275,6 +275,8 @@ export function createGitHubPort(deps: GitHubPortDeps = {}): GitHubPort {
         }
       }
       const baseSha = (await getJson<{ object: { sha: string } }>(`/git/ref/heads/${base}`)).object.sha;
+      // The proof is bound to i.headSha; a patch built on any other tip was never run.
+      if (baseSha !== i.headSha) throw new GitHubPortError(409, "branch moved since the proven commit");
       const treeSha = (await getJson<{ tree: { sha: string } }>(`/git/commits/${baseSha}`)).tree.sha;
       const files: Array<{ path: string; content: string }> = [];
       for (const t of targets) {

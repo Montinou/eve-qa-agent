@@ -236,9 +236,11 @@ export interface GitHubPort {
   commentIssue(n: number, body: string): Promise<{ id: number }>;
   listIssueComments(n: number, since?: string): Promise<IssueComment[]>;
   addLabels(n: number, labels: string[]): Promise<void>;
+  /** `headSha` is the commit the patch was proven on; the port refuses when `base` no longer points at it. */
   createDraftPr(i: {
     base: string;
     branch: string;
+    headSha: string;
     patch: string;
     title: string;
     body: string;

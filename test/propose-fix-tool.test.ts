@@ -206,7 +206,13 @@ describe("opening the pull request", () => {
     expect(agent).toHaveBeenCalledWith("test-fixer");
     expect(out).toEqual({ ok: true, opened: true, prUrl: expect.stringContaining("fixture://pull/") });
     const [write] = writes();
-    expect(write).toMatchObject({ op: "createDraftPr", base: HEAD_REF, branch: "qa-agent/fix-run-ok-1", patch: PATCH });
+    expect(write).toMatchObject({
+      op: "createDraftPr",
+      base: HEAD_REF,
+      branch: "qa-agent/fix-run-ok-1",
+      headSha: HEAD_SHA,
+      patch: PATCH,
+    });
     expect(write.title).toContain("fix(test):");
   });
 

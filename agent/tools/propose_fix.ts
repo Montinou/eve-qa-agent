@@ -152,7 +152,7 @@ export async function verifyAndOpen(
       error: redact(failure.error),
     };
     const { title, body } = renderFixPr(safeFailure, { ...fix, summary: redact(fix.summary) }, runId, n);
-    const pr = await getPorts().github.createDraftPr({ base: headRef, branch, patch: fix.patch, title, body });
+    const pr = await getPorts().github.createDraftPr({ base: headRef, branch, headSha, patch: fix.patch, title, body });
     return { ok: true, opened: true, prUrl: pr.url };
   });
   return result.ok ? result.value : result;
