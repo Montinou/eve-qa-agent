@@ -17,6 +17,7 @@
     "catalog": "node scripts/build-catalog.mjs"
   },
   "dependencies": {
+    "@actions/core": "^3.0.1",
     "@vercel/connect": "2.9.2",
     "ai": "^7.0.172",
     "diff": "^9.0.0",

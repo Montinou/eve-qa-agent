@@ -1,0 +1,4 @@
+{
+  "default": "read",
+  "eval-writer": "write"
+}
