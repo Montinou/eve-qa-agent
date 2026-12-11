@@ -1,0 +1,59 @@
+name: Select tests
+description: Choose the Playwright specs to run for a change. Files that no spec covers go to the QA agent, authenticated with the GitHub Actions OIDC token of the calling job.
+
+# The calling job needs `permissions: id-token: write` and a full-history checkout for the diff.
+# Without the permission (and on pull requests from forks) no token is minted and the result is mode all.
+
+inputs:
+  base:
+    description: Base ref of the diff.
+    required: true
+  head:
+    description: Head ref of the diff.
+    required: true
+  app-root:
+    description: Directory of the app under test, relative to the repository root.
+    required: false
+    default: examples/demo-app
+  catalog:
+    description: Path of the committed test catalog.
+    required: false
+    default: examples/demo-app/tests/catalog.json
+  QA_AGENT_URL:
+    description: Base URL of the deployed QA agent. Leave empty to run every spec when a file is uncovered.
+    required: false
+    default: ""
+  QA_AGENT_CI_AUDIENCE:
+    description: Audience of the OIDC token, as configured on the agent's CI route.
+    required: false
+    default: ""
+
+outputs:
+  mode:
+    description: One of subset, all or none.
+    value: ${{ steps.select.outputs.mode }}
+  specs:
+    description: Space-separated app-relative spec paths to run.
+    value: ${{ steps.select.outputs.specs }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: "24"
+    - name: Install runtime dependencies of the action
+      shell: bash
+      working-directory: ${{ github.action_path }}/../..
+      run: npm ci --omit=dev
+    - name: Select specs
+      id: select
+      shell: bash
+      env:
+        QA_AGENT_URL: ${{ inputs.QA_AGENT_URL }}
+        QA_AGENT_CI_AUDIENCE: ${{ inputs.QA_AGENT_CI_AUDIENCE }}
+        SELECT_BASE: ${{ inputs.base }}
+        SELECT_HEAD: ${{ inputs.head }}
+        SELECT_APP_ROOT: ${{ inputs.app-root }}
+        SELECT_CATALOG: ${{ inputs.catalog }}
+      run: node ${{ github.action_path }}/../../scripts/select-tests.mjs --base "$SELECT_BASE" --head "$SELECT_HEAD" --app-root "$SELECT_APP_ROOT" --catalog "$SELECT_CATALOG"
