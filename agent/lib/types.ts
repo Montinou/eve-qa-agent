@@ -2,10 +2,9 @@ import { z } from "zod";
 
 export const CatalogEntrySchema = z.object({
   spec: z.string(),
-  title: z.string(),
+  area: z.string(),
   tags: z.array(z.string()),
-  files: z.array(z.string()),
-  summary: z.string(),
+  covers: z.array(z.string()),
 });
 export type CatalogEntry = z.infer<typeof CatalogEntrySchema>;
 
@@ -79,21 +78,50 @@ export const ErrorEventSchema = z.object({
   route: z.string().optional(),
   count: z.number().optional(),
   release: z.string().optional(),
+  status: z.number().optional(),
+  clientReported: z.boolean().optional(),
 });
 export type ErrorEvent = z.infer<typeof ErrorEventSchema>;
 
-export const ClusterSchema = z.object({
-  memberIds: z.array(z.string()),
-  title: z.string(),
-  severity: SeveritySchema,
-  hypothesis: z.string(),
-});
-export type Cluster = z.infer<typeof ClusterSchema>;
+export const GuardClassSchema = z.enum(["user_facing", "internal", "noise"]);
+export type GuardClass = z.infer<typeof GuardClassSchema>;
 
-export const WatcherResultSchema = z.object({
-  clusters: z.array(ClusterSchema),
+export const GuardClusterSchema = z.object({
+  fingerprint: z.string(),
+  events: z.array(ErrorEventSchema),
+  count: z.number(),
+  routes: z.array(z.string()),
+  messages: z.array(z.string()),
+  stack: z.string().nullable(),
+  status: z.number().nullable(),
+  clientReported: z.boolean(),
+  release: z.string().nullable(),
 });
-export type WatcherResult = z.infer<typeof WatcherResultSchema>;
+export type GuardCluster = z.infer<typeof GuardClusterSchema>;
+
+export type ClassifiedCluster = GuardCluster & {
+  class: GuardClass;
+  severity: Severity | null;
+  evidence: string | null;
+};
+
+export const WatcherVerdictsSchema = z.object({
+  verdicts: z.array(
+    z.object({
+      fingerprint: z.string(),
+      class: GuardClassSchema,
+      evidence: z.string(),
+    }),
+  ),
+});
+export type WatcherVerdicts = z.infer<typeof WatcherVerdictsSchema>;
+
+export const InvestigationSchema = z.object({
+  hypothesis: z.string(),
+  evidence: z.array(z.string()),
+  confidence: z.number().min(0).max(1),
+});
+export type Investigation = z.infer<typeof InvestigationSchema>;
 
 export const FixProofSchema = z.object({
   spec: z.string(),
@@ -112,8 +140,66 @@ export const FixResultSchema = z.object({
 });
 export type FixResult = z.infer<typeof FixResultSchema>;
 
+// No token, secret, key or auth field: the fixer never receives credentials.
+export const FixerInputSchema = z.object({
+  repo: z.string(),
+  sha: z.string(),
+  failure: FailureSchema,
+  specPath: z.string(),
+});
+export type FixerInput = z.infer<typeof FixerInputSchema>;
+
+export const GuardVerbSchema = z.enum(["status", "chronic", "mute", "investigate"]);
+export type GuardVerb = z.infer<typeof GuardVerbSchema>;
+
+export const GuardCommandInputSchema = z.object({
+  command: GuardVerbSchema,
+  fingerprint: z.string().optional(),
+  hours: z.number().optional(),
+});
+export type GuardCommandInput = z.infer<typeof GuardCommandInputSchema>;
+
+/** The one attribute value the CI hook sets; authorizeCaller and the GitHub delivery override match it. */
+export const CI_TURN_KIND = "ci-turn" as const;
+
 export interface ErrorSource {
   fetchSince(iso: string): Promise<ErrorEvent[]>;
+  volumeSince?(iso: string): Promise<Record<string, number>>;
+}
+
+export type Author = { login: string; type: string };
+
+export type Issue = {
+  number: number;
+  title: string;
+  body: string;
+  state: "open" | "closed";
+  labels: string[];
+  author: Author;
+  createdAt: string;
+  updatedAt: string;
+  closedAt: string | null;
+};
+
+export type IssueComment = { id: number; body: string; author: Author; createdAt: string };
+
+export type Permission = "admin" | "write" | "read" | "none";
+
+export type TokenRequest = {
+  connector: string;
+  scopes?: string[];
+  resources?: string[];
+  audience?: string;
+};
+
+export type TokenSource = (req: TokenRequest) => Promise<string>;
+
+export interface ProbePort {
+  getJson(path: string, auth: "none" | "connect"): Promise<unknown>;
+}
+
+export interface NotifyPort {
+  post(text: string): Promise<void>;
 }
 
 export class GitHubPortError extends Error {
@@ -129,15 +215,26 @@ export interface GitHubPort {
   getRunReport(runId: string): Promise<unknown>;
   /** Throws GitHubPortError (status 422, "fork PRs not supported") when the head repository differs from the base repository. */
   getPullRequest(pr: number): Promise<{ number: number; headRef: string; headSha: string }>;
-  findCommentByMarker(pr: number, marker: string): Promise<{ id: number; body: string } | null>;
+  /** Returns only a comment whose author login equals botLogin and whose type is Bot; a forged comment from anyone else is never returned. */
+  findCommentByMarker(
+    pr: number,
+    marker: string,
+    botLogin: string,
+  ): Promise<{ id: number; body: string; author: Author } | null>;
   createComment(pr: number, body: string): Promise<{ id: number }>;
   updateComment(id: number, body: string): Promise<void>;
   getFile(path: string, ref?: string): Promise<string | null>;
-  getPermission(login: string): Promise<"admin" | "write" | "read" | "none">;
-  listOpenIssues(label: string): Promise<{ number: number; title: string; body: string }[]>;
+  getPermission(login: string): Promise<Permission>;
+  /** The bot's login, `<appSlug>[bot]`. */
+  botLogin(): Promise<string>;
+  /** Paginated; pull requests are filtered out. */
+  listIssues(q: { label: string; state: "open" | "closed"; since?: string }): Promise<Issue[]>;
+  getIssue(n: number): Promise<Issue>;
   createIssue(i: { title: string; body: string; labels: string[] }): Promise<{ number: number }>;
   updateIssueBody(n: number, body: string): Promise<void>;
-  commentIssue(n: number, body: string): Promise<void>;
+  commentIssue(n: number, body: string): Promise<{ id: number }>;
+  listIssueComments(n: number, since?: string): Promise<IssueComment[]>;
+  addLabels(n: number, labels: string[]): Promise<void>;
   createDraftPr(i: {
     base: string;
     branch: string;
@@ -147,4 +244,9 @@ export interface GitHubPort {
   }): Promise<{ number: number; url: string }>;
 }
 
-export type Ports = { github: GitHubPort; errors: ErrorSource | null };
+export type Ports = {
+  github: GitHubPort;
+  errors: ErrorSource | null;
+  probes: ProbePort | null;
+  notify: NotifyPort | null;
+};
