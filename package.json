@@ -12,20 +12,27 @@
     "dev": "eve dev",
     "eval": "eve eval",
     "start": "eve start",
-    "typecheck": "tsc"
+    "typecheck": "tsc",
+    "test": "vitest run",
+    "catalog": "node scripts/build-catalog.mjs"
   },
   "dependencies": {
     "@vercel/connect": "2.9.2",
     "ai": "^7.0.172",
+    "diff": "^9.0.0",
     "eve": "^1.11.0",
+    "fflate": "^0.8.4",
     "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/node": "26.x",
-    "typescript": "7.0.2"
+    "typescript": "7.0.2",
+    "vitest": "^5.1.2"
   },
   "engines": {
     "node": "26.x"
-  }
-
+  },
+  "workspaces": [
+    "examples/*"
+  ]
 }
