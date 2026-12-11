@@ -95,6 +95,11 @@ describe("guard-decide", () => {
     expect(grew(null, 50, 2)).toBe(false);
   });
 
+  it("grew is false when there was no previous occurrence, so a first sighting is not growth", () => {
+    expect(grew(0, 0, 2)).toBe(false);
+    expect(grew(0, 5, 2)).toBe(false);
+  });
+
   it("route ratio below 0.05 is not chronic and at 0.05 is", () => {
     const sweeps = [-5, -4, -3, -2, -1, 0];
     const volume = { "/api/x": 100 };

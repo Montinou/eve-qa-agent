@@ -51,8 +51,9 @@ export function openIssueFor(key: IssueKey, open: Issue[], botLogin: string): Is
   return open.find((i) => isBotAuthored(i.author, botLogin) && markerMatches(key, i.body)) ?? null;
 }
 
+// The one growth rule: there must have been a previous occurrence to grow from.
 export function grew(previous: number | null, count: number, factor: number): boolean {
-  return previous !== null && count >= previous * factor;
+  return previous !== null && previous > 0 && count >= previous * factor;
 }
 
 export function chronicFingerprints(

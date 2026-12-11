@@ -197,3 +197,61 @@ describe("comments", () => {
     expect(renderChronicComment(cluster({ count: 31 }))).toContain("31");
   });
 });
+
+describe("body length cap", () => {
+  const GITHUB_BODY_LIMIT = 65536;
+  const big = (unit: string, size: number): string => unit.repeat(Math.ceil(size / unit.length)).slice(0, size);
+  const huge = (): Partial<ClassifiedCluster> => ({
+    messages: Array.from({ length: 5 }, (_, i) => `${i}:${big("m", 15000)}`),
+    stack: big("at frame (app/x.ts:1:1)\n", 100_000),
+    evidence: big("e", 100_000),
+    routes: Array.from({ length: 200 }, (_, i) => `/r/${i}/${big("p", 2000)}`),
+    release: big("v", 100_000),
+  });
+
+  it("a 100 KB stack with five 15 KB messages keeps the issue body under the GitHub limit, marker first", () => {
+    const { body } = renderFindingIssue(cluster(huge()));
+    expect(body.length).toBeLessThan(GITHUB_BODY_LIMIT);
+    expect(body.split("\n")[0]).toBe(fpMarker(REAL_FP));
+  });
+
+  it("the cap holds when every character grows under neutralise and every run is a backtick", () => {
+    const hostile = {
+      messages: Array.from({ length: 5 }, () => "@".repeat(15000)),
+      stack: "`".repeat(100_000),
+      evidence: "@".repeat(100_000),
+      routes: ["`".repeat(50_000)],
+      release: "@".repeat(100_000),
+    };
+    const { body } = renderFindingIssue(cluster(hostile));
+    expect(body.length).toBeLessThan(GITHUB_BODY_LIMIT);
+    expect(body.split("\n")[0]).toBe(fpMarker(REAL_FP));
+    expect(markers(body)).toEqual([fpMarker(REAL_FP)]);
+  });
+
+  it("a long message is clipped in the issue and a short one is kept whole", () => {
+    const { body } = renderFindingIssue(cluster({ messages: [big("x", 15000), "second message"] }));
+    expect(body).toContain("second message");
+    expect(body).not.toContain(big("x", 4001));
+  });
+
+  for (const [name, render] of [
+    ["growth comment", (c: ClassifiedCluster) => renderGrowthComment(c, 3)],
+    ["chronic comment", (c: ClassifiedCluster) => renderChronicComment(c)],
+  ] as const) {
+    it(`${name}: a 100 KB latest message keeps the body under the limit, marker first`, () => {
+      const out = render(cluster({ messages: [big("m", 100_000)] }));
+      expect(out.length).toBeLessThan(GITHUB_BODY_LIMIT);
+      expect(out.split("\n")[0]).toBe(fpMarker(REAL_FP));
+    });
+  }
+
+  it("an investigation with a 100 KB hypothesis and many long quotes stays under the limit", () => {
+    const inv: Investigation = {
+      hypothesis: big("h", 100_000),
+      evidence: Array.from({ length: 50 }, () => big("q", 20_000)),
+      confidence: 0.5,
+    };
+    expect(renderInvestigation(inv).length).toBeLessThan(GITHUB_BODY_LIMIT);
+  });
+});

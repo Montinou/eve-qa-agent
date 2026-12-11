@@ -13,6 +13,22 @@ const SLACK_FIELD_MAX = 200;
 const SLACK_ROUTES_MAX = 3;
 const NO_HYPOTHESIS = "_There is no verified hypothesis._";
 
+// GitHub rejects an issue or comment body over 65,536 characters. Every untrusted block is
+// clipped to a budget whose sum, fences and labels included, stays well under that limit.
+const MESSAGE_MAX = 4_000;
+const MESSAGES_SHOWN = 5;
+const STACK_MAX = 20_000;
+const EVIDENCE_MAX = 4_000;
+const ROUTE_MAX = 300;
+const ROUTES_SHOWN = 20;
+const RELEASE_MAX = 300;
+const HYPOTHESIS_MAX = 4_000;
+const QUOTE_MAX = 2_000;
+const QUOTES_SHOWN = 5;
+// A longer run of backticks inside a block is shortened, so the fence stays short too.
+const BACKTICK_RUN_MAX = 10;
+const BACKTICK_RUN = new RegExp("`{" + (BACKTICK_RUN_MAX + 1) + ",}", "g");
+
 const oneLine = (text: string): string => text.replace(/\s+/g, " ").trim();
 
 // Cuts to `max` UTF-16 units without leaving half of a surrogate pair at the end.
@@ -27,15 +43,22 @@ function clip(text: string, max: number): string {
 const safe = (text: string, target: NeutraliseTarget): string => neutralise(text, target);
 
 // A fenced block whose fence is longer than any backtick run inside it, so the content
-// cannot close the block and start writing markdown of its own.
+// cannot close the block and start writing markdown of its own. Runs longer than
+// BACKTICK_RUN_MAX are shortened first so the fence cannot grow with hostile input.
 function fenced(text: string): string {
+  text = text.replace(BACKTICK_RUN, "`".repeat(BACKTICK_RUN_MAX));
   const longest = Math.max(0, ...(text.match(/`+/g) ?? []).map((run) => run.length));
   const fence = "`".repeat(Math.max(3, longest + 1));
   return `${fence}\n${text}\n${fence}`;
 }
 
-const untrustedBlock = (label: string, text: string): string =>
-  `**${label}**\n${fenced(safe(text, "github"))}`;
+// Neutralise first and clip after: neutralise can lengthen text (every "@" gains a character).
+const clipped = (text: string, max: number): string => clip(safe(text, "github"), max);
+
+const labelled = (label: string, safeText: string): string => `**${label}**\n${fenced(safeText)}`;
+
+const untrustedBlock = (label: string, text: string, max: number): string =>
+  labelled(label, clipped(text, max));
 
 function stats(c: ClassifiedCluster): string {
   const lines = [
@@ -55,11 +78,17 @@ function titleOf(c: ClassifiedCluster): string {
 
 export function renderFindingIssue(c: ClassifiedCluster): { title: string; body: string; labels: string[] } {
   const parts = [fpMarker(c.fingerprint), "## Production error", stats(c)];
-  if (c.release !== null) parts.push(untrustedBlock("Release", oneLine(c.release)));
-  if (c.routes.length > 0) parts.push(untrustedBlock("Routes", c.routes.map(oneLine).join("\n")));
-  if (c.messages.length > 0) parts.push(untrustedBlock("Messages", c.messages.join("\n")));
-  if (c.stack !== null) parts.push(untrustedBlock("Stack", c.stack));
-  if (c.evidence !== null) parts.push(untrustedBlock("Classifier evidence", c.evidence));
+  if (c.release !== null) parts.push(untrustedBlock("Release", oneLine(c.release), RELEASE_MAX));
+  if (c.routes.length > 0) {
+    const shown = c.routes.slice(0, ROUTES_SHOWN).map((r) => clipped(oneLine(r), ROUTE_MAX));
+    parts.push(labelled("Routes", shown.join("\n")));
+  }
+  if (c.messages.length > 0) {
+    const shown = c.messages.slice(0, MESSAGES_SHOWN).map((m) => clipped(m, MESSAGE_MAX));
+    parts.push(labelled("Messages", shown.join("\n")));
+  }
+  if (c.stack !== null) parts.push(untrustedBlock("Stack", c.stack, STACK_MAX));
+  if (c.evidence !== null) parts.push(untrustedBlock("Classifier evidence", c.evidence, EVIDENCE_MAX));
   return { title: titleOf(c), body: parts.join("\n\n") + "\n", labels: [GUARD_LABEL] };
 }
 
@@ -67,10 +96,11 @@ export function renderInvestigation(inv: Investigation | null): string {
   if (inv === null) return NO_HYPOTHESIS;
   const parts = [
     `**Hypothesis** (confidence ${inv.confidence})`,
-    fenced(safe(inv.hypothesis, "github")),
+    fenced(clipped(inv.hypothesis, HYPOTHESIS_MAX)),
   ];
   if (inv.evidence.length > 0) {
-    parts.push("**Evidence**", ...inv.evidence.map((quote) => fenced(safe(quote, "github"))));
+    const shown = inv.evidence.slice(0, QUOTES_SHOWN);
+    parts.push("**Evidence**", ...shown.map((quote) => fenced(clipped(quote, QUOTE_MAX))));
   }
   return parts.join("\n\n");
 }
@@ -80,7 +110,7 @@ export function renderGrowthComment(c: ClassifiedCluster, previousCount: number)
     fpMarker(c.fingerprint),
     `Occurrences grew from ${previousCount} to ${c.count}.`,
     stats(c),
-    untrustedBlock("Latest message", c.messages[0] ?? "unknown error"),
+    untrustedBlock("Latest message", c.messages[0] ?? "unknown error", MESSAGE_MAX),
   ].join("\n\n") + "\n";
 }
 
@@ -89,7 +119,7 @@ export function renderChronicComment(c: ClassifiedCluster): string {
     fpMarker(c.fingerprint),
     `This error keeps recurring across sweeps: ${c.count} occurrences so far.`,
     stats(c),
-    untrustedBlock("Latest message", c.messages[0] ?? "unknown error"),
+    untrustedBlock("Latest message", c.messages[0] ?? "unknown error", MESSAGE_MAX),
   ].join("\n\n") + "\n";
 }
 

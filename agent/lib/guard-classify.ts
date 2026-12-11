@@ -1,5 +1,6 @@
 import noise from "../../guard/noise.json";
 import { topAppFrame } from "./fingerprint";
+import { grew } from "./guard-decide";
 import type { GuardClass, GuardCluster, Severity, WatcherVerdicts } from "./types";
 
 export const NOISE_PATTERNS: RegExp[] = (noise as string[]).map((source) => new RegExp(source));
@@ -55,6 +56,5 @@ export function severityOf(
 ): Severity | null {
   if (cls === "noise") return null;
   if (cls === "internal") return "low";
-  const grew = previousCount !== null && previousCount > 0 && count >= previousCount * cfg.growthFactor;
-  return count >= cfg.criticalCount || grew ? "critical" : "high";
+  return count >= cfg.criticalCount || grew(previousCount, count, cfg.growthFactor) ? "critical" : "high";
 }
