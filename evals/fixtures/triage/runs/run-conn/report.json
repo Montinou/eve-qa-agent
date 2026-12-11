@@ -1,0 +1,36 @@
+{
+  "config": { "rootDir": "/work/tests" },
+  "suites": [
+    {
+      "title": "payments.spec.ts",
+      "file": "payments.spec.ts",
+      "suites": [
+        {
+          "title": "Payments",
+          "file": "payments.spec.ts",
+          "specs": [
+            {
+              "title": "lists saved payment methods",
+              "ok": false,
+              "file": "payments.spec.ts",
+              "tests": [
+                {
+                  "projectName": "chromium",
+                  "status": "unexpected",
+                  "results": [
+                    {
+                      "status": "failed",
+                      "retry": 0,
+                      "error": { "message": "Error: connect ECONNREFUSED 127.0.0.1:5432" },
+                      "attachments": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
