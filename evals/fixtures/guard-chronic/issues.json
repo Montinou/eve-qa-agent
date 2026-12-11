@@ -1,0 +1,34 @@
+[
+  {
+    "number": 1,
+    "title": "Guard state",
+    "body": "<!-- qa-agent:guard-state -->\n```json\n{\n  \"version\": 1,\n  \"lastSweepAt\": \"2026-12-10T17:00:00.000Z\",\n  \"sweepTimes\": [\n    \"2026-12-10T12:00:00.000Z\",\n    \"2026-12-10T13:00:00.000Z\",\n    \"2026-12-10T14:00:00.000Z\",\n    \"2026-12-10T15:00:00.000Z\",\n    \"2026-12-10T16:00:00.000Z\",\n    \"2026-12-10T17:00:00.000Z\"\n  ],\n  \"investigations\": [],\n  \"fingerprints\": {\n    \"dc4ca9e56132be465a211c46ca2ee53ccea749e4eb36d6d31de4ba5297adf499\": {\n      \"class\": \"user_facing\",\n      \"route\": \"/api/orders\",\n      \"summary\": \"order total mismatch for cart\",\n      \"lastAlertAt\": null,\n      \"lastSeenAt\": \"2026-12-10T17:00:00.000Z\",\n      \"samples\": [\n        {\n          \"at\": \"2026-12-10T12:00:00.000Z\",\n          \"failures\": 5,\n          \"volume\": null\n        },\n        {\n          \"at\": \"2026-12-10T13:00:00.000Z\",\n          \"failures\": 5,\n          \"volume\": null\n        },\n        {\n          \"at\": \"2026-12-10T14:00:00.000Z\",\n          \"failures\": 5,\n          \"volume\": null\n        },\n        {\n          \"at\": \"2026-12-10T15:00:00.000Z\",\n          \"failures\": 5,\n          \"volume\": null\n        },\n        {\n          \"at\": \"2026-12-10T16:00:00.000Z\",\n          \"failures\": 5,\n          \"volume\": null\n        },\n        {\n          \"at\": \"2026-12-10T17:00:00.000Z\",\n          \"failures\": 5,\n          \"volume\": null\n        }\n      ],\n      \"chronic\": false\n    }\n  }\n}\n```\n",
+    "state": "open",
+    "labels": [
+      "qa-guard"
+    ],
+    "author": {
+      "login": "qa-agent-fixture[bot]",
+      "type": "Bot"
+    },
+    "createdAt": "2026-12-10T08:00:00.000Z",
+    "updatedAt": "2026-12-10T08:00:00.000Z",
+    "closedAt": null
+  },
+  {
+    "number": 2,
+    "title": "Production error",
+    "body": "<!-- qa-agent:fp=dc4ca9e56132be465a211c46ca2ee53ccea749e4eb36d6d31de4ba5297adf499 -->\n\n## Production error\n",
+    "state": "open",
+    "labels": [
+      "qa-guard"
+    ],
+    "author": {
+      "login": "qa-agent-fixture[bot]",
+      "type": "Bot"
+    },
+    "createdAt": "2026-12-10T09:00:00.000Z",
+    "updatedAt": "2026-12-10T09:00:00.000Z",
+    "closedAt": null
+  }
+]

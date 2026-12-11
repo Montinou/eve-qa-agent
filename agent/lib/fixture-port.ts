@@ -8,10 +8,8 @@ import {
   GitHubPortError,
   type Issue,
   type IssueComment,
-  type NotifyPort,
   type Permission,
   type Ports,
-  type ProbePort,
 } from "./types";
 
 export const FIXTURE_BOT_LOGIN = "qa-agent-fixture[bot]";
@@ -196,22 +194,6 @@ export function createFixturePorts(dir: string): Ports {
     },
   };
 
-  // `probes.json` is `{ "<path>": <json> }`; a path with no entry (or no file) throws.
-  const probes: ProbePort = {
-    async getJson(path) {
-      const file = join(dir, "probes.json");
-      const table = existsSync(file) ? readJson<Record<string, unknown>>(dir, "probes.json") : {};
-      if (!Object.hasOwn(table, path)) throw new Error("fixture probe not found");
-      return table[path];
-    },
-  };
-
-  const notify: NotifyPort = {
-    async post(text) {
-      record(dir, "notify", { text });
-    },
-  };
-
   const errors = existsSync(join(dir, "errors", "events.json")) ? fixtureSource(dir) : null;
-  return { github, errors, probes, notify };
+  return { github, errors, probes: null, notify: null };
 }

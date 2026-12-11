@@ -1,0 +1,16 @@
+[
+  {
+    "id": "evt-internal",
+    "at": "2026-12-11T11:40:00.000Z",
+    "message": "cache warmup skipped",
+    "stack": "Error: cache warmup skipped\n    at node:internal/timers:569:17\n    at node_modules/cache-kit/index.js:12:9",
+    "count": 3
+  },
+  {
+    "id": "evt-noise",
+    "at": "2026-12-11T11:40:00.000Z",
+    "message": "ResizeObserver loop limit exceeded",
+    "route": "/products",
+    "count": 40
+  }
+]

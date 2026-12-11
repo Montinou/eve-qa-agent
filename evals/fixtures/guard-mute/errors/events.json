@@ -1,0 +1,22 @@
+[
+  {
+    "id": "evt-total",
+    "at": "2026-12-11T11:40:00.000Z",
+    "message": "order total mismatch for cart",
+    "stack": "TypeError: order total mismatch for cart\n    at computeTotal (src/checkout/totals.ts:42:11)\n    at processOrder (src/checkout/order.ts:18:5)",
+    "route": "/api/orders",
+    "status": 500,
+    "count": 25,
+    "release": "2026.12.10"
+  },
+  {
+    "id": "evt-stock",
+    "at": "2026-12-11T11:40:00.000Z",
+    "message": "inventory reservation failed for sku",
+    "stack": "Error: inventory reservation failed for sku\n    at reserveStock (src/cart/reserve.ts:77:9)\n    at addToCart (src/cart/add.ts:31:5)",
+    "route": "/api/cart",
+    "status": 500,
+    "count": 25,
+    "release": "2026.12.10"
+  }
+]
