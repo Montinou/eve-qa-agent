@@ -29,7 +29,7 @@ export type Config = {
 
 function read(env: NodeJS.ProcessEnv, name: string): string | undefined {
   const v = env[name];
-  return v === undefined || v === "" ? undefined : v;
+  return v === undefined || v.trim() === "" ? undefined : v.trim();
 }
 
 function readString(env: NodeJS.ProcessEnv, name: string, fallback: string): string {

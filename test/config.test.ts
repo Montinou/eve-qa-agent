@@ -57,6 +57,18 @@ describe("getConfig", () => {
     }
   });
 
+  it("whitespace-only SELECTION_MIN_CONFIDENCE is treated as unset and gives the default", () => {
+    for (const blank of [" ", "\n", " \t "]) {
+      expect(getConfig({ SELECTION_MIN_CONFIDENCE: blank }).selectionMinConfidence).toBe(0.7);
+    }
+  });
+
+  it("whitespace-only TRIAGE_FIX_MIN_CONFIDENCE is treated as unset and gives the default", () => {
+    for (const blank of [" ", "\n", " \t "]) {
+      expect(getConfig({ TRIAGE_FIX_MIN_CONFIDENCE: blank }).triageFixMinConfidence).toBe(0.7);
+    }
+  });
+
   it("ERROR_SOURCE unset gives null", () => {
     expect(getConfig({}).errorSource).toBeNull();
   });
