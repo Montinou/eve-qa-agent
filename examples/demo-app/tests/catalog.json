@@ -1,0 +1,59 @@
+{
+  "entries": [
+    {
+      "area": "auth",
+      "covers": [
+        "src/auth/**",
+        "src/ui/**"
+      ],
+      "spec": "tests/auth.spec.ts",
+      "tags": [
+        "@critical",
+        "@smoke"
+      ]
+    },
+    {
+      "area": "cart",
+      "covers": [
+        "src/cart/**",
+        "src/ui/**"
+      ],
+      "spec": "tests/cart.spec.ts",
+      "tags": [
+        "@critical",
+        "@smoke"
+      ]
+    },
+    {
+      "area": "catalog",
+      "covers": [
+        "src/catalog/**",
+        "src/ui/**"
+      ],
+      "spec": "tests/catalog.spec.ts",
+      "tags": [
+        "@critical",
+        "@smoke"
+      ]
+    },
+    {
+      "area": "checkout",
+      "covers": [
+        "src/checkout/**",
+        "src/cart/**",
+        "src/ui/**"
+      ],
+      "spec": "tests/checkout.spec.ts",
+      "tags": [
+        "@critical",
+        "@smoke"
+      ]
+    }
+  ],
+  "ignore": [
+    "**/*.md",
+    "docs/**"
+  ],
+  "specsHash": "9360950256ade9e3a06afa7203650f00efa9353bc427da221804b7b523bdbc4a",
+  "version": 1
+}
