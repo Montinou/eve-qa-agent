@@ -1,0 +1,10 @@
+{
+  "id": "products-duplicate-sku",
+  "description": "Synthetic rule: products that share a SKU",
+  "path": "/api/health/integrity",
+  "auth": "none",
+  "select": "products.duplicateSku",
+  "op": "gt",
+  "threshold": 0,
+  "severity": "low"
+}

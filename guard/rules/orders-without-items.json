@@ -1,0 +1,10 @@
+{
+  "id": "orders-without-items",
+  "description": "Synthetic rule: orders that have no line items",
+  "path": "/api/health/integrity",
+  "auth": "none",
+  "select": "orders.withoutItems",
+  "op": "gt",
+  "threshold": 0,
+  "severity": "high"
+}
