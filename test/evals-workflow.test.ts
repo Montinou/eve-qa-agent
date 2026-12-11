@@ -285,6 +285,20 @@ describe("Evals workflow", () => {
       });
     }
   });
+
+  it("pins every composite action under action/ to a commit SHA", () => {
+    const dir = new URL("../action/", import.meta.url);
+    const files = readdirSync(dir, { recursive: true })
+      .map(String)
+      .filter((name) => /(^|\/)action\.ya?ml$/.test(name));
+    expect(files.length).toBeGreaterThanOrEqual(1);
+    for (const file of files) {
+      expect({ file, problems: pinViolations(readFileSync(new URL(file, dir), "utf8")) }).toEqual({
+        file,
+        problems: [],
+      });
+    }
+  });
 });
 
 describe("Evals workflow helpers reject regressions", () => {
