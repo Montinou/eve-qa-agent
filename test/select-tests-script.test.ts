@@ -106,9 +106,18 @@ describe("runSelection", () => {
     expect(s.messages[0]).toContain("src/shared/money.ts");
     expect(s.messages[0]).not.toContain("src/auth/login.ts");
     expect(s.messages[0]).toContain("select_tests");
+    expect(s.messages[0]).not.toContain("Ref:");
     expect(s.clientOptions).toEqual([{ baseUrl: "https://agent.example.test", auth: { bearer: SECRET_TOKEN } }]);
     expect(result.mode).toBe("subset");
     expect(result.specs).toEqual(["tests/auth.spec.ts", "tests/cart.spec.ts"]);
+  });
+
+  it("passes the head sha as `Ref: <sha>` so select_tests reads the catalog at the PR head", async () => {
+    const { runSelection } = await loadScript();
+    const s = seams(() => subsetReply(["tests/cart.spec.ts"]));
+    await runSelection({ ...base, ref: "0123abcd0123abcd0123abcd0123abcd0123abcd", files: ["src/shared/money.ts"], ...s });
+    expect(s.messages).toHaveLength(1);
+    expect(s.messages[0].split("\n")).toContain("Ref: 0123abcd0123abcd0123abcd0123abcd0123abcd");
   });
 
   it("getIDToken receives exactly the audience input", async () => {

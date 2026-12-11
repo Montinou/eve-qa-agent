@@ -52,7 +52,7 @@ Every tool calls `authorizeCaller` from `agent/lib/authorize.ts` in its first st
 |---|---|---|
 | `select_tests` | Maps changed files to catalog specs. Returns `subset`, `all` or `none`, with a `fallback:` reason whenever it runs everything | A commenter with write permission, the CI principal (read only), local dev |
 | `triage_run` | Downloads a run's report, classifies each failure, posts one idempotent PR comment | A commenter with write permission, the CI turn started by the workflow hook, local dev |
-| `propose_fix` | Opens a draft PR with a test fix that the fixer proved by rerunning the spec | A commenter with write permission, after `@qa-lead fix <n>` |
+| `propose_fix` | Opens a draft PR with a test fix that the fixer proved by rerunning the spec | A commenter with write permission, after `@<slug> fix <n>` |
 | `guard_sweep` | Sweeps errors into issues (`sweep`), or builds the daily brief (`brief`) | The schedule only |
 | `integrity_check` | Runs the rules in `guard/rules/*.json` and opens an issue per violation | The schedule only |
 | `guard_command` | `status`, `chronic`, `mute`, `investigate` | Per verb, below |
@@ -144,7 +144,7 @@ The fixer runs the pull request's own test code, so that code is treated as host
 - **The CI principal is low trust.** It can call `select_tests` and nothing that writes, because the workflow claim is a name that a branch can reuse.
 - **Slack admins are user ids.** The list takes `U...` and `W...` ids only. Groups and names are rejected at startup, so no `usergroups:read` scope is needed.
 - **Single tenant.** The template uses each connector's default installation. It never passes an installation id.
-- **Triage proposes nothing for an application bug.** It classifies and comments. A fix is proposed only for a `test_bug`, and only after a person comments `@qa-lead fix <n>`.
+- **Triage proposes nothing for an application bug.** It classifies and comments. A fix is proposed only for a `test_bug`, and only after a person comments `@<slug> fix <n>`.
 
 ## Out of scope
 

@@ -125,7 +125,7 @@ The two schedules are files: `agent/schedules/guard-sweep.md` (cron `0 * * * *`,
 
 This is the rollout acceptance check. Run it on the sandbox copy, with the connectors of [Connect setup](02-connect-setup.md) installed on one throwaway repository. It uses the demo app's two planted faults and proves the pipeline end to end: CI, the GitHub channel, triage and the guard. Every write lands on the sandbox repository.
 
-Use your App's slug where a command says `@<slug>` (the docs elsewhere use `@qa-lead`).
+Use your App's slug where a command says `@<slug>`.
 
 ### A. Probe pull request with `DEMO_FAULT=checkout-total`
 

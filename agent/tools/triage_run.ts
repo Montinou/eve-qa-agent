@@ -77,12 +77,14 @@ export async function upsertComment(
     const cfg = getConfig();
     const { github } = getPorts();
     const triage = applyTriageRules(failures, modelResult);
+    const botLogin = await github.botLogin();
     const body = renderTriageComment(runId, triage, {
       truncated,
       fixMinConfidence: cfg.triageFixMinConfidence,
       fixHints: cfg.fixerProofSecret !== null,
+      botLogin,
     });
-    const existing = await github.findCommentByMarker(pr, triageMarker(runId), await github.botLogin());
+    const existing = await github.findCommentByMarker(pr, triageMarker(runId), botLogin);
     if (existing === null) {
       await github.createComment(pr, body);
       return "created" as const;

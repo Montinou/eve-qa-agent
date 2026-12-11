@@ -44,11 +44,13 @@ function withTimeout(promise, timeoutMs) {
   return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 }
 
-function buildPrompt(uncovered, appRoot) {
+function buildPrompt(uncovered, appRoot, ref) {
   return [
     "These changed files are not covered by any spec in the test catalog.",
-    "Call the select_tests tool for them and reply with its Selection result.",
+    "Call the select_tests tool for them (pass the Ref line as its ref input, when there is one) and reply with its Selection result.",
     `App root: ${appRoot}`,
+    // The tool reads the catalog at this ref; without it the default branch's catalog would be used.
+    ...(ref ? [`Ref: ${ref}`] : []),
     `Uncovered files (JSON): ${JSON.stringify(uncovered)}`,
   ].join("\n");
 }
@@ -81,7 +83,7 @@ function agentCaller(o) {
     }
     const client = new eve.Client({ baseUrl: o.agentUrl, auth: { bearer: token } });
     const { delivery } = await client.sessions.create({
-      message: buildPrompt(uncovered, o.appRoot),
+      message: buildPrompt(uncovered, o.appRoot, o.ref),
       outputSchema: SELECTION_OUTPUT_SCHEMA,
     });
     return (await delivery.result()).data;
@@ -195,6 +197,7 @@ async function main(argv, env) {
       catalog,
       currentSpecsHash: currentHash(specsDir, appRoot),
       appRoot,
+      ref: args.head,
       agentUrl: env.QA_AGENT_URL,
       audience: env.QA_AGENT_CI_AUDIENCE,
       timeoutMs,

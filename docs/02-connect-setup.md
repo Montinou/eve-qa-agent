@@ -73,7 +73,7 @@ vercel connect open github/qa-agent
 
 4. Make sure the App receives these webhook events: `issue_comment`, `pull_request_review_comment` and `workflow_run`. The first two start a turn when someone writes the invocation token. `workflow_run` is what starts a triage turn when the Playwright workflow fails on a pull request.
 
-**The invocation token.** `agent/channels/github.ts` sets no `botName`, so eve uses the slug of the GitHub App that Connect created. People write that slug after an `@` in a comment (`@<slug> why did run 123 fail`). The triage comment prints its fix hint as `@qa-lead fix <n>`, and the docs write commands that way. If your App's slug is not `qa-lead`, use your slug when you type a command.
+**The invocation token.** `agent/channels/github.ts` sets no `botName`, so eve uses the slug of the GitHub App that Connect created. People write that slug after an `@` in a comment (`@<slug> why did run 123 fail`). The triage comment prints its fix hint inside a code span, built from the running App's slug (`` `@<slug> fix <n>` ``), so it notifies nobody; copy it into a new comment to use it. The docs write commands as `@<slug>`.
 
 Who may do what from a GitHub comment is decided in code, not by the prompt: a commenter needs `write` or `admin` permission on the repository, and the table lives in `agent/lib/authorize.ts`.
 

@@ -38,7 +38,7 @@ export default [
       const text = await commentText(scenario);
       t.check(text, includes("expected 200 got 500")).label("error text comes from runs/run-500/report.json");
       t.check(text, includes("app_bug"));
-      t.check(text, satisfies((body: string) => !body.includes("@qa-lead fix"), "no fix hint")).label("no fix hint");
+      t.check(text, satisfies((body: string) => !body.includes("Fix hints:"), "no fix hint")).label("no fix hint");
     },
   }),
 

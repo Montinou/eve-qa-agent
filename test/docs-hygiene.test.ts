@@ -113,6 +113,14 @@ describe("docs hygiene", () => {
     expect(unlistedTokens("test/not-listed.test.ts", `const t = "${prefix + rest}";`)).toEqual([prefix + rest]);
   });
 
+  it("no tracked file outside the plan writes the agent name as a bare mention (a real GitHub user owns that name)", () => {
+    const mention = "@" + "qa-lead";
+    const offenders = trackedTextFiles()
+      .filter((path) => !path.startsWith("docs/plans/") && !path.startsWith(".methodology/"))
+      .filter((path) => readFileSync(join(ROOT, path), "utf8").includes(mention));
+    expect(offenders).toEqual([]);
+  });
+
   it("LICENSE starts with MIT License", () => {
     const license = readIfPresent("LICENSE");
     expect(license).not.toBeNull();

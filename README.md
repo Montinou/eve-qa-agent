@@ -50,7 +50,7 @@ What needs what:
 |---|---|---|
 | `select_tests` | Maps changed files to catalog specs: `subset`, `all` or `none`, with a `fallback:` reason whenever it runs everything | A commenter with write permission, the CI principal, local dev |
 | `triage_run` | Downloads a run's report, classifies each failure, posts one idempotent PR comment | A commenter with write permission, the CI turn, local dev |
-| `propose_fix` | Opens a draft PR with a test fix the fixer subagent proved by rerunning the spec | A commenter with write permission, after `@qa-lead fix <n>` |
+| `propose_fix` | Opens a draft PR with a test fix the fixer subagent proved by rerunning the spec | A commenter with write permission, after `@<slug> fix <n>` |
 | `guard_sweep` | Sweeps production errors into issues (mode `sweep`) or builds the daily brief (mode `brief`) | The schedule only |
 | `integrity_check` | Runs the declarative data-integrity rules in `guard/rules/*.json` and opens an issue per violation | The schedule only |
 | `guard_command` | `status`, `chronic`, `mute`, `investigate` from Slack or a GitHub comment | Per verb: Slack member (read), Slack admin (state change), GitHub writer |
