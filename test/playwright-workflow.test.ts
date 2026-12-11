@@ -35,12 +35,16 @@ describe("playwright workflow", () => {
     expect(on).toMatch(/pull_request:/);
     expect(on).toMatch(/push:\s+branches: \[main\]/);
     expect(on).toMatch(/workflow_dispatch:[\s\S]*specs:/);
-    expect(job("test")).toMatch(/SPECS: \$\{\{ inputs\.specs \}\}/);
+    expect(job("test")).toMatch(/SPECS: \$\{\{ .*\|\| inputs\.specs \}\}/);
   });
 
-  it("permissions are read-only", () => {
+  it("permissions are read-only, except id-token write on the select job", () => {
     expect(topLevel("permissions").trim()).toBe("permissions:\n  contents: read");
-    expect(workflow).not.toMatch(/: write\b/);
+    expect(job("test")).not.toMatch(/permissions:/);
+    expect(job("merge")).not.toMatch(/permissions:/);
+    const writes = workflow.match(/^.*: write\b.*$/gm) ?? [];
+    expect(writes.map((line) => line.trim())).toEqual(["id-token: write"]);
+    expect(job("select")).toContain("id-token: write");
   });
 
   it("no secrets context", () => {
