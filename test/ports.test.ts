@@ -168,7 +168,6 @@ describe("getPorts", () => {
 
   it("with GUARD_INTEGRITY_BASE_URL set, probes call the token source with the integrity connector", async () => {
     const env = { GUARD_INTEGRITY_BASE_URL: "https://integrity.example.test" };
-    expect(getPorts({ env }).probes).toBeNull();
 
     const tokens = vi.fn<TokenSource>(async () => "synthetic-token");
     const fetchMock = vi.fn(async () => new Response("{}", { status: 200 }));
@@ -182,6 +181,34 @@ describe("getPorts", () => {
     }
     expect(tokens).toHaveBeenCalledWith({ connector: "integrity/qa-agent" });
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("with GUARD_INTEGRITY_BASE_URL set and no token source, auth none probes run", async () => {
+    const env = { GUARD_INTEGRITY_BASE_URL: "https://integrity.example.test" };
+    const fetchMock = vi.fn(async () => new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      const ports = getPorts({ env });
+      expect(ports.probes).not.toBeNull();
+      await ports.probes?.getJson("/health", "none");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("with GUARD_INTEGRITY_BASE_URL set and no token source, connect probes fail visibly without a request", async () => {
+    const env = { GUARD_INTEGRITY_BASE_URL: "https://integrity.example.test" };
+    const fetchMock = vi.fn(async () => new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      await expect(getPorts({ env }).probes?.getJson("/health", "connect")).rejects.toThrow(
+        "probe token unavailable",
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("with GUARD_SLACK_CHANNEL set, notify is a Slack port", () => {

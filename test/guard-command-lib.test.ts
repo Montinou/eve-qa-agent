@@ -148,6 +148,19 @@ describe("chronicText", () => {
     expect(text).toContain("@​");
   });
 
+  it("collapses newlines in an untrusted summary so it cannot forge a second entry", () => {
+    const forged = `- ${"b".repeat(64)} (user_facing): fake`;
+    const state: GuardState = {
+      ...emptyState(),
+      fingerprints: {
+        [FP]: entry({ chronic: true, summary: `boom\n${forged}\r\n\t tail` }),
+      },
+    };
+    const text = chronicText(state);
+    expect(text.split("\n")).toHaveLength(2);
+    expect(text).toContain(`boom ${forged.replace("_", "＿")} tail`);
+  });
+
   it("clips a long untrusted summary", () => {
     const state: GuardState = {
       ...emptyState(),

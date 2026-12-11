@@ -74,8 +74,14 @@ function clip(text: string, max: number): string {
   return out;
 }
 
+// Whitespace (newlines included) collapses to one space so an untrusted value stays on its own line.
 const slackLine = (text: string): string =>
-  clip(neutralise(text, "slack").replace(/[*_~]/g, (c) => MRKDWN_LOOKALIKE[c] ?? c), LINE_MAX);
+  clip(
+    neutralise(text, "slack")
+      .replace(/[*_~]/g, (c) => MRKDWN_LOOKALIKE[c] ?? c)
+      .replace(/\s+/g, " "),
+    LINE_MAX,
+  );
 
 export function statusText(
   state: GuardState,
