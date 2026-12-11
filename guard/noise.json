@@ -1,0 +1,8 @@
+[
+  "^Script error\\.?$",
+  "ResizeObserver loop (limit exceeded|completed with undelivered notifications)",
+  "Non-Error promise rejection captured",
+  "(chrome|moz|safari-web)-extension://",
+  "^The operation was aborted\\.?$",
+  "^Load failed$"
+]
