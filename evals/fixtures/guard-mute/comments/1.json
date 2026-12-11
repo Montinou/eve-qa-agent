@@ -1,0 +1,20 @@
+[
+  {
+    "id": 1,
+    "body": "<!-- qa-agent:mute fp=dc4ca9e56132be465a211c46ca2ee53ccea749e4eb36d6d31de4ba5297adf499 until=2100-01-01T00:00:00.000Z -->\n\nMuted while the total fix ships.\n",
+    "author": {
+      "login": "qa-agent-fixture[bot]",
+      "type": "Bot"
+    },
+    "createdAt": "2026-12-11T10:00:00.000Z"
+  },
+  {
+    "id": 2,
+    "body": "<!-- qa-agent:mute fp=9d5c24c89fe96283ac8ea3924cda3db0ab9ea5b10c22a09990a1a8f60c8df2f7 until=2100-01-01T00:00:00.000Z -->\n",
+    "author": {
+      "login": "fixture-maintainer",
+      "type": "User"
+    },
+    "createdAt": "2026-12-11T10:05:00.000Z"
+  }
+]
