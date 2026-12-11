@@ -1,0 +1,78 @@
+name: Playwright
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      specs:
+        description: Space-separated spec paths to run (empty runs the whole suite)
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Shard ${{ matrix.shard }} of 2
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26.x"
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Install Chromium with deps
+        working-directory: examples/demo-app
+        run: npx playwright install --with-deps chromium
+      - name: Run shard
+        env:
+          SPECS: ${{ inputs.specs }}
+        working-directory: examples/demo-app
+        run: npx playwright test --shard=${{ matrix.shard }}/2 $SPECS
+      - name: Upload blob report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: blob-report-${{ matrix.shard }}
+          path: examples/demo-app/blob-report
+
+  merge:
+    name: Merge reports
+    needs: test
+    if: ${{ !cancelled() && needs.test.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26.x"
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Download blob reports
+        uses: actions/download-artifact@v4
+        with:
+          pattern: blob-report-*
+          path: examples/demo-app/all-blob-reports
+          merge-multiple: true
+      - name: Merge blob reports into JSON
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: report.json
+        working-directory: examples/demo-app
+        run: npx playwright merge-reports --reporter=json ./all-blob-reports
+      - name: Upload merged JSON report
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-json
+          path: examples/demo-app/report.json
+          if-no-files-found: error
