@@ -115,7 +115,7 @@ export function clip(text: string, limit: number): string {
 }
 
 /** Neutralised, on one line, clipped and escaped so it cannot break the markdown around it. */
-function inline(text: string, limit: number): string {
+export function inline(text: string, limit: number): string {
   const safe = clip(neutralise(text, "github").replace(/\s+/g, " ").trim(), limit);
   return safe
     .replace(/[\\`|[\]]/g, (char) => `\\${char}`)
