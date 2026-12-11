@@ -1,0 +1,92 @@
+{
+  "config": { "rootDir": "/work/tests" },
+  "suites": [
+    {
+      "title": "checkout.spec.ts",
+      "file": "checkout.spec.ts",
+      "suites": [
+        {
+          "title": "Checkout flow",
+          "file": "checkout.spec.ts",
+          "specs": [
+            {
+              "title": "pays with a saved card",
+              "ok": false,
+              "file": "checkout.spec.ts",
+              "tests": [
+                {
+                  "projectName": "chromium",
+                  "status": "unexpected",
+                  "results": [
+                    {
+                      "status": "failed",
+                      "retry": 0,
+                      "error": { "message": "Error: expect(locator).toBeVisible()\nLocator: getByTestId('receipt')" },
+                      "attachments": [
+                        { "name": "screenshot", "path": "/work/test-results/pays-1/test-failed-1.png", "contentType": "image/png" },
+                        { "name": "trace", "path": "/work/test-results/pays-1/trace.zip", "contentType": "application/zip" },
+                        { "name": "stdout", "contentType": "text/plain" }
+                      ]
+                    },
+                    {
+                      "status": "failed",
+                      "retry": 1,
+                      "error": { "message": "Error: expect(locator).toBeVisible()\nLocator: getByTestId('receipt')" },
+                      "attachments": [
+                        { "name": "screenshot", "path": "/work/test-results/pays-1-retry1/test-failed-1.png", "contentType": "image/png" }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "title": "shows the order total",
+              "ok": true,
+              "file": "checkout.spec.ts",
+              "tests": [
+                { "status": "expected", "results": [{ "status": "passed", "retry": 0, "attachments": [] }] }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "account.spec.ts",
+      "file": "account.spec.ts",
+      "suites": [
+        {
+          "title": "Account settings",
+          "file": "account.spec.ts",
+          "specs": [
+            {
+              "title": "updates the display name",
+              "ok": false,
+              "file": "account.spec.ts",
+              "tests": [
+                {
+                  "status": "unexpected",
+                  "results": [
+                    {
+                      "status": "timedOut",
+                      "retry": 0,
+                      "error": { "message": "\u001b[31mTimeout 30000ms exceeded\u001b[39m waiting for \u001b[2mgetByRole('button')\u001b[22m" },
+                      "attachments": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "title": "is skipped on mobile",
+              "ok": true,
+              "file": "account.spec.ts",
+              "tests": [{ "status": "skipped", "results": [{ "status": "skipped", "retry": 0 }] }]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

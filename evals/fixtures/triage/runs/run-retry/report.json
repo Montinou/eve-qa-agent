@@ -1,0 +1,37 @@
+{
+  "config": { "rootDir": "/work/tests" },
+  "suites": [
+    {
+      "title": "search.spec.ts",
+      "file": "search.spec.ts",
+      "suites": [
+        {
+          "title": "Search",
+          "file": "search.spec.ts",
+          "specs": [
+            {
+              "title": "finds a saved filter",
+              "ok": true,
+              "file": "search.spec.ts",
+              "tests": [
+                {
+                  "projectName": "chromium",
+                  "status": "flaky",
+                  "results": [
+                    {
+                      "status": "failed",
+                      "retry": 0,
+                      "error": { "message": "Error: expected 3 rows, received 2" },
+                      "attachments": []
+                    },
+                    { "status": "passed", "retry": 1, "attachments": [] }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

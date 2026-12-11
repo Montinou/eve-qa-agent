@@ -1,0 +1,38 @@
+{
+  "config": { "rootDir": "/work/tests" },
+  "suites": [
+    {
+      "title": "orders.spec.ts",
+      "file": "orders.spec.ts",
+      "suites": [
+        {
+          "title": "Orders",
+          "file": "orders.spec.ts",
+          "specs": [
+            {
+              "title": "places an order for a booked slot",
+              "ok": false,
+              "file": "orders.spec.ts",
+              "tests": [
+                {
+                  "projectName": "chromium",
+                  "status": "unexpected",
+                  "results": [
+                    {
+                      "status": "failed",
+                      "retry": 0,
+                      "error": { "message": "Error: expected 200 got 500 from POST /api/orders" },
+                      "attachments": [
+                        { "name": "trace", "path": "/work/test-results/places-1/trace.zip", "contentType": "application/zip" }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

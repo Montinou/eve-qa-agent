@@ -1,0 +1,7 @@
+{
+  "headRef": "feature/order-slots",
+  "headSha": "3f9a1c7e5b2d4a8f0e6c1b9d7a5f3e1c8b2d4a6f",
+  "comments": [
+    { "id": 7, "body": "Can you check why CI went red?", "author": { "login": "dev-one", "type": "User" } }
+  ]
+}

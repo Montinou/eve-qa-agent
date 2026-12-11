@@ -1,0 +1,59 @@
+{
+  "config": { "rootDir": "/work/tests" },
+  "suites": [
+    {
+      "title": "accounts.spec.ts",
+      "file": "accounts.spec.ts",
+      "suites": [
+        {
+          "title": "Accounts",
+          "file": "accounts.spec.ts",
+          "specs": [
+            {
+              "title": "archives an account",
+              "ok": false,
+              "file": "accounts.spec.ts",
+              "tests": [
+                {
+                  "projectName": "chromium",
+                  "status": "unexpected",
+                  "results": [
+                    { "status": "failed", "retry": 0, "error": { "message": "Error: expected status 204 received 409" }, "attachments": [] }
+                  ]
+                }
+              ]
+            },
+            {
+              "title": "lists accounts",
+              "ok": false,
+              "file": "accounts.spec.ts",
+              "tests": [
+                {
+                  "projectName": "chromium",
+                  "status": "unexpected",
+                  "results": [
+                    { "status": "failed", "retry": 0, "error": { "message": "Error: expected 5 rows received 0" }, "attachments": [] }
+                  ]
+                }
+              ]
+            },
+            {
+              "title": "renames an account",
+              "ok": false,
+              "file": "accounts.spec.ts",
+              "tests": [
+                {
+                  "projectName": "chromium",
+                  "status": "unexpected",
+                  "results": [
+                    { "status": "failed", "retry": 0, "error": { "message": "Error: expected name 'Sample Team' received 'Sample'" }, "attachments": [] }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
