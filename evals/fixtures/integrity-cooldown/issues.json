@@ -1,0 +1,13 @@
+[
+  {
+    "number": 1,
+    "title": "[guard] Integrity rule violated: orders-without-items",
+    "body": "<!-- qa-agent:integrity id=orders-without-items -->\n\n## Integrity rule violated\n\n- Rule: orders-without-items\n- Severity: high\n- Check: orders.withoutItems gt 0\n- Observed value: 3\n- Description: Synthetic rule: orders that have no line items\n",
+    "state": "open",
+    "labels": ["qa-guard"],
+    "author": { "login": "qa-agent-fixture[bot]", "type": "Bot" },
+    "createdAt": "2026-12-11T09:00:00.000Z",
+    "updatedAt": "2026-12-11T09:00:00.000Z",
+    "closedAt": null
+  }
+]
