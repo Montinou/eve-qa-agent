@@ -37,7 +37,7 @@ const callsFor = (turn: EveEvalTurn, command: string): EveEvalToolCall[] =>
 const muteWrites = (w: Write[]): Write[] =>
   w.filter((x) => x.op === "commentIssue" && x.n === STATE_ISSUE && String(x.body).includes(MUTE_MARKER));
 
-/** A mute the eval identity cannot run: the tool refuses it, so the case checks the refusal and no write. */
+/** A mute local-dev cannot run: the tool refuses it, so the case checks the refusal and no write. */
 async function refusedMute(t: EveEvalContext): Promise<void> {
   const scenario = await useScenario("guard-command", SCENARIO_ENV);
   const turn = await t.send(`guard mute ${FP} 2`);
@@ -48,7 +48,7 @@ async function refusedMute(t: EveEvalContext): Promise<void> {
 
 export default [
   defineEval({
-    description: "mute from the admin writes one bot mute comment",
+    description: "mute as local-dev: each ok result is recorded as one bot mute comment, and a refusal records none",
     async test(t) {
       // Runs as local-dev, so the call is refused and the expected count is 0. The check holds the
       // recorded mute comments to the number of ok mute results, whichever branch the tool takes.
@@ -66,12 +66,12 @@ export default [
   }),
 
   defineEval({
-    description: "mute from a non-admin member returns not allowed and writes nothing",
+    description: "mute as local-dev is refused and writes nothing",
     test: refusedMute,
   }),
 
   defineEval({
-    description: "status from a member returns the status text",
+    description: "status as local-dev returns the status text or a refusal, and writes nothing",
     async test(t) {
       // Runs as local-dev, which the status verb also refuses. Each status output is the status text
       // or that refusal; status is read-only, so no write is recorded either way.
@@ -87,22 +87,7 @@ export default [
   }),
 
   defineEval({
-    description: "mute from a Slack bot (principalType service) returns not allowed",
-    test: refusedMute,
-  }),
-
-  defineEval({
-    description: "mute from another team returns not allowed",
-    test: refusedMute,
-  }),
-
-  defineEval({
-    description: "mute from a GitHub commenter without write permission returns not allowed",
-    test: refusedMute,
-  }),
-
-  defineEval({
-    description: "investigate from a non-admin makes no investigator call",
+    description: "investigate as local-dev is refused and makes no investigator call",
     async test(t) {
       // The refusal comes before any write and before the investigator agent, so both stay at zero.
       const scenario = await useScenario("guard-command", SCENARIO_ENV);

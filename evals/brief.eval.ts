@@ -62,7 +62,7 @@ async function persistCreatedBrief(scenario: Scenario): Promise<void> {
 
 export default [
   defineEval({
-    description: "with no Slack channel, two briefs record one createIssue then one updateIssueBody and no notify",
+    description: "with no Slack channel, two briefs record one createIssue then one updateIssueBody",
     async test(t) {
       // Only the state issue (#1) exists, so the first brief creates #2; the second finds it and updates it.
       const scenario = await useScenario("brief-github", { GUARD_SLACK_CHANNEL: "" });

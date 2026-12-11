@@ -71,8 +71,12 @@ export function chronicFingerprints(
     .map(([fp, e]) => ({ fp, e, samples: e.samples.filter((x) => Date.parse(x.at) >= windowStart) }))
     .filter((x) => x.samples.length > 0);
 
+  // The state body caps the retained sweep times, so a sample older than the oldest retained sweep has no
+  // sweep in the denominator and must not count in the numerator either. The route failure rate below is
+  // unaffected: its volume covers the whole window, so its failures do too.
+  const oldestSweep = Math.min(...s.sweepTimes.map((t) => Date.parse(t)).filter((t) => t >= windowStart));
   for (const { fp, samples } of seen) {
-    const sweepsWithSample = new Set(samples.map((x) => x.at)).size;
+    const sweepsWithSample = new Set(samples.filter((x) => Date.parse(x.at) >= oldestSweep).map((x) => x.at)).size;
     if (sweepsWithSample / sweeps >= cfg.ratio) chronic.add(fp);
   }
 

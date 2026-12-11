@@ -82,7 +82,7 @@ export type SweepOutput =
       stateWrite: "written" | "state conflict";
     }
   | { ok: true; skipped: "no source configured" }
-  | { ok: true; brief: "created" | "updated"; notified: boolean }
+  | { ok: true; brief: "created" | "updated"; notified: boolean; notifyError?: string }
   | StepFailure;
 
 const SKIPPED_NO_SOURCE = { ok: true, skipped: "no source configured" } as const;
@@ -573,7 +573,9 @@ export async function runBrief(): Promise<SweepOutput> {
   const written = await writeBrief(data, clock.now);
   if (!written.ok) return failed(written);
   const alert = await notifyBrief(written.number, written.counts);
-  return { ok: true, brief: written.brief, notified: alert.ok && alert.sent };
+  const brief = { ok: true, brief: written.brief, notified: alert.ok && alert.sent } as const;
+  // A failed post is not "no channel configured": say why, still with the brief written.
+  return alert.ok ? brief : { ...brief, notifyError: alert.error };
 }
 
 /** The workflow body: orchestrates the steps; every I/O and clock read happens inside one. */

@@ -210,7 +210,9 @@ describe("brief mode", () => {
 
     posted.length = 0;
     wrapPorts(() => ({ notify: null }));
-    expect(await brief()).toMatchObject({ ok: true, notified: false });
+    const quiet = await brief();
+    expect(quiet).toMatchObject({ ok: true, notified: false });
+    expect(quiet).not.toHaveProperty("notifyError");
     expect(posted).toEqual([]);
   });
 
@@ -239,9 +241,9 @@ describe("brief mode", () => {
     expect(posted[0]).toMatch(/^Guard brief: 1 open, 1 chronic\./);
   });
 
-  it("a failed Slack post leaves the brief written and reports notified false", async () => {
+  it("a failed Slack post leaves the brief written and reports notified false with the error", async () => {
     wrapPorts(() => ({ notify: { post: async () => Promise.reject(new Error("slack down")) } }));
-    expect(await brief()).toEqual({ ok: true, brief: "created", notified: false });
+    expect(await brief()).toEqual({ ok: true, brief: "created", notified: false, notifyError: "slack down" });
   });
 
   it("a GitHub failure surfaces as ok:false and never throws", async () => {
