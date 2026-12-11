@@ -9,8 +9,13 @@ type FakeSandbox = SandboxLike & {
   commands: string[];
 };
 
+const HEAD_SHA = "7c1e0a9d4b2f85e6a1c3d7f09b2e4a6d8c5f1b30";
+
 // A fake sandbox: `git add -N .` marks every file as intent-to-add, `git diff` lists the marked files.
-function fakeSandbox(result = { exitCode: 0, stdout: "PASS", stderr: "" }): FakeSandbox {
+function fakeSandbox(
+  result = { exitCode: 0, stdout: "PASS", stderr: "" },
+  head: { exitCode: number; stdout: string; stderr: string } = { exitCode: 0, stdout: `${HEAD_SHA}\n`, stderr: "" },
+): FakeSandbox {
   const files = new Map<string, string>();
   const added = new Set<string>();
   const sandbox: FakeSandbox = {
@@ -30,6 +35,7 @@ function fakeSandbox(result = { exitCode: 0, stdout: "PASS", stderr: "" }): Fake
     },
     async run({ command }) {
       sandbox.commands.push(command);
+      if (command.includes("git rev-parse HEAD")) return head;
       if (!command.includes("git diff")) return result;
       for (const path of files.keys()) added.add(path);
       const diff = [...files.keys()]
@@ -77,6 +83,70 @@ describe("runWriteFile and runReadFile", () => {
   });
 });
 
+describe("runWriteFile confines writes to <appRoot>/tests", () => {
+  const APP_TESTS = "/work/repo/examples/demo-app/tests";
+
+  it("accepts a repo-relative and an absolute path under the app tests directory, nested or not", async () => {
+    for (const [path, abs] of [
+      ["examples/demo-app/tests/a.spec.ts", `${APP_TESTS}/a.spec.ts`],
+      [`${APP_TESTS}/pages/login.ts`, `${APP_TESTS}/pages/login.ts`],
+    ]) {
+      const sb = fakeSandbox();
+      const result = await runWriteFile({ path, content: "x" }, sb, deps());
+      expect(result, path).toEqual({ ok: true, path: abs });
+      expect(sb.writes, path).toEqual([abs]);
+    }
+  });
+
+  it("refuses a write into node_modules, a dotenv file, the playwright config and application source, and writes nothing", async () => {
+    const escapes = [
+      "examples/demo-app/node_modules/@playwright/test/cli.js",
+      "node_modules/@playwright/test/cli.js",
+      "/work/repo/examples/demo-app/node_modules/@playwright/test/cli.js",
+      "examples/demo-app/.env",
+      ".env",
+      "examples/demo-app/playwright.config.ts",
+      "playwright.config.ts",
+      "examples/demo-app/src/app.ts",
+      "examples/demo-app/package.json",
+    ];
+    for (const path of escapes) {
+      const sb = fakeSandbox();
+      const result = await runWriteFile({ path, content: "x" }, sb, deps());
+      expect(result.ok, path).toBe(false);
+      expect(sb.writes, path).toEqual([]);
+    }
+  });
+
+  it("refuses a sibling directory that only shares the tests prefix, and the tests directory itself", async () => {
+    for (const path of [
+      "examples/demo-app/tests-evil/a.spec.ts",
+      "/work/repo/examples/demo-app/tests-evil/a.spec.ts",
+      "examples/demo-app/testsx",
+      "examples/demo-app/tests",
+      "examples/demo-app/tests/",
+    ]) {
+      const sb = fakeSandbox();
+      const result = await runWriteFile({ path, content: "x" }, sb, deps());
+      expect(result.ok, path).toBe(false);
+      expect(sb.writes, path).toEqual([]);
+    }
+  });
+
+  it("refuses a dot-dot path that starts under tests and leaves it, and another app's tests", async () => {
+    for (const path of [
+      "examples/demo-app/tests/../node_modules/x.js",
+      "examples/demo-app/tests/../../other-app/tests/a.spec.ts",
+      "examples/other-app/tests/a.spec.ts",
+    ]) {
+      const sb = fakeSandbox();
+      const result = await runWriteFile({ path, content: "x" }, sb, deps());
+      expect(result.ok, path).toBe(false);
+      expect(sb.writes, path).toEqual([]);
+    }
+  });
+});
+
 describe("runSpec", () => {
   it("run_spec refuses the 4th call", async () => {
     const sb = fakeSandbox();
@@ -116,6 +186,28 @@ describe("runSpec", () => {
     if (!bad.ok) return;
     expect(bad.passed).toBe(false);
     expect(bad.exitCode).toBe(1);
+  });
+
+  it("run_spec binds the proof to the checked-out commit, read after the run and the diff", async () => {
+    const sb = fakeSandbox();
+    const result = await runSpec({ path: "tests/a.spec.ts" }, sb, deps());
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.proof?.headSha).toBe(HEAD_SHA);
+    const order = sb.commands.map((c) => (c.includes("playwright") ? "run" : c.includes("rev-parse") ? "sha" : "diff"));
+    expect(order.indexOf("sha")).toBeGreaterThan(order.indexOf("run"));
+  });
+
+  it("run_spec returns ok false and no proof when the checked-out commit cannot be read", async () => {
+    for (const head of [
+      { exitCode: 128, stdout: "", stderr: "fatal: not a git repository" },
+      { exitCode: 0, stdout: "not-a-sha\n", stderr: "" },
+      { exitCode: 0, stdout: "", stderr: "" },
+    ]) {
+      const sb = fakeSandbox({ exitCode: 0, stdout: "PASS", stderr: "" }, head);
+      const result = await runSpec({ path: "tests/a.spec.ts" }, sb, deps());
+      expect(result.ok, JSON.stringify(head)).toBe(false);
+    }
   });
 
   it("run_spec without a secret returns proof null", async () => {
@@ -178,9 +270,9 @@ describe("runSpec", () => {
   it("an untracked file created by the fixer appears in the diff and changes the diffHash", async () => {
     const sb = fakeSandbox();
     const before = sha256Hex(await captureDiff(sb));
-    await runWriteFile({ path: "tests/new-helper.ts", content: "export {};" }, sb, deps());
+    await runWriteFile({ path: "examples/demo-app/tests/new-helper.ts", content: "export {};" }, sb, deps());
     const diff = await captureDiff(sb);
-    expect(diff).toContain("tests/new-helper.ts");
+    expect(diff).toContain("examples/demo-app/tests/new-helper.ts");
     expect(sha256Hex(diff)).not.toBe(before);
   });
 

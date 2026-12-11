@@ -40,7 +40,7 @@ function result(patch: string, spec = "tests/cart.spec.ts", over: Partial<FixRes
     ok: true,
     patch,
     summary: "updated the stale selector",
-    proof: { spec, exitCode: 0, diffHash: "h", mac: "m" },
+    proof: { spec, exitCode: 0, diffHash: "h", headSha: "s", mac: "m" },
     ...over,
   };
 }
@@ -220,6 +220,14 @@ describe("renderFixPr", () => {
     const head = body.slice(0, body.indexOf("Error from the failing run"));
     expect(head).not.toMatch(/[<>]/);
     expect(head).toContain("&lt;img src=x onerror=1&gt; &lt;details&gt;");
+  });
+
+  it("defuses a bare URL in the spec, title and run id so GitHub does not autolink it", () => {
+    const f = failure({ title: "see https://evil.example/t", spec: "https://evil.example/x" });
+    const { body } = renderFixPr(f, result(edit(REPO_TEST)), "run-42", 1);
+    const head = body.slice(0, body.indexOf("Error from the failing run"));
+    expect(head).not.toContain("://");
+    expect(head).toContain("evil.example/x");
   });
 
   it("keeps the title on one line and the body under the GitHub comment limit", () => {

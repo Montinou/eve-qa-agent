@@ -114,9 +114,12 @@ export function clip(text: string, limit: number): string {
   return `${text.slice(0, limit - 3)}...`;
 }
 
-/** Neutralised, on one line, clipped and escaped so it cannot break the markdown around it. */
+/**
+ * Neutralised, on one line, clipped and escaped so it cannot break the markdown around it. A zero-width
+ * space after the scheme colon keeps GitHub from turning a bare URL into a link.
+ */
 export function inline(text: string, limit: number): string {
-  const safe = clip(neutralise(text, "github").replace(/\s+/g, " ").trim(), limit);
+  const safe = clip(neutralise(text, "github").replace(/\s+/g, " ").trim().replace(/:\/\//g, ":\u200b//"), limit);
   return safe
     .replace(/[\\`|[\]]/g, (char) => `\\${char}`)
     .replace(/</g, "&lt;")

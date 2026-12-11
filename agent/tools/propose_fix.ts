@@ -117,7 +117,7 @@ function refused(reason: string): OpenResult {
 }
 
 /**
- * Verifies the signed proof against the exact patch the fixer returned, then the gate against the
+ * Verifies the signed proof against the exact patch the fixer returned and the commit the pull request is opened from, then the gate against the
  * failure from the run report, and only then opens the draft pull request. Nothing the fixer wrote
  * is returned to the caller.
  */
@@ -125,6 +125,7 @@ export async function verifyAndOpen(
   runId: string,
   n: number,
   headRef: string,
+  headSha: string,
   failure: Failure,
   fix: FixResult,
 ): Promise<OpenResult> {
@@ -135,7 +136,7 @@ export async function verifyAndOpen(
     const cfg = getConfig();
     if (cfg.fixerProofSecret === null) return { ok: false, error: "fixer not configured" };
 
-    const proof = verifyProof(fix.proof, fix.patch, cfg.fixerProofSecret);
+    const proof = verifyProof(fix.proof, fix.patch, cfg.fixerProofSecret, headSha);
     if (!proof.ok) return refused(proof.error);
     // run_spec signs a proof over any diff, so the proof does not vouch for what the diff says.
     if (containsToken(fix.patch)) return refused("the patch holds a token-shaped value");
@@ -189,7 +190,7 @@ export async function proposeFix(
     return { ok: false, error: "the fixer failed" };
   }
 
-  return verifyAndOpen(runId, n, ready.headRef, found.failure, fix);
+  return verifyAndOpen(runId, n, ready.headRef, ready.headSha, found.failure, fix);
 }
 
 export default defineWorkflowTool({

@@ -28,7 +28,14 @@ export type DiffResult = { ok: true; diff: string } | Failed;
 // Only characters that cannot change how a shell reads the spec path.
 const SPEC_PATH_CHARS = /^[A-Za-z0-9._/-]+$/;
 
+const FULL_SHA = /^[0-9a-f]{40}$/;
+
 const outside: Failed = { ok: false, error: "path is outside the repo" };
+
+/** The one prefix check for the fixer's own files: the trailing slash keeps `tests-evil/` out. */
+function underAppTests(abs: string, appDir: string): boolean {
+  return abs.startsWith(`${appDir}/tests/`);
+}
 
 /** Caps the spec runs: `take` consumes one run and refuses once `max` runs are used. */
 export function createRunLimiter(
@@ -43,6 +50,14 @@ export function createRunLimiter(
       return true;
     },
   };
+}
+
+/** The commit the sandbox has checked out. A proof binds to it, so an unreadable commit is an error. */
+async function readHeadSha(sandbox: SandboxLike): Promise<string> {
+  const result = await sandbox.run({ command: `cd ${REPO_ROOT} && git rev-parse HEAD` });
+  const sha = result.stdout.trim();
+  if (result.exitCode !== 0 || !FULL_SHA.test(sha)) throw new Error("could not read the checked-out commit");
+  return sha;
 }
 
 /** The one diff helper: `git add -N` makes created files visible to `git diff`. */
@@ -73,6 +88,11 @@ export async function runWriteFile(
 ): Promise<WriteResult> {
   const abs = resolveInRepo(input.path);
   if (abs === null) return outside;
+  // The proof hashes `git diff`, which skips ignored paths, so a write anywhere else (node_modules, .env,
+  // the Playwright config) could change the run's result without showing in the diff.
+  if (!underAppTests(abs, posix.join(REPO_ROOT, deps.appRoot))) {
+    return { ok: false, error: "path must be under the app's tests/ directory" };
+  }
   try {
     await sandbox.writeTextFile({ path: abs, content: input.content });
     return { ok: true, path: abs };
@@ -90,7 +110,7 @@ export async function runSpec(
   const appDir = posix.join(REPO_ROOT, deps.appRoot);
   const abs = resolveInRepo(input.path, appDir);
   if (abs === null) return outside;
-  if (!abs.startsWith(`${appDir}/tests/`)) return { ok: false, error: "spec must be under the app's tests/ directory" };
+  if (!underAppTests(abs, appDir)) return { ok: false, error: "spec must be under the app's tests/ directory" };
   if (!abs.endsWith(".spec.ts")) return { ok: false, error: "spec must end in .spec.ts" };
   if (!SPEC_PATH_CHARS.test(abs)) return { ok: false, error: "spec path has disallowed characters" };
   // A segment starting with "-" could be read as an option by the runner.
@@ -106,7 +126,10 @@ export async function runSpec(
     });
     const diff = await captureDiff(sandbox);
     const proof = deps.proofSecret
-      ? signProof({ spec, exitCode: run.exitCode, diffHash: sha256Hex(diff) }, deps.proofSecret)
+      ? signProof(
+          { spec, exitCode: run.exitCode, diffHash: sha256Hex(diff), headSha: await readHeadSha(sandbox) },
+          deps.proofSecret,
+        )
       : null;
     return {
       ok: true,

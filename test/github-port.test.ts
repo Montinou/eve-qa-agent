@@ -350,6 +350,47 @@ describe("createGitHubPort", () => {
   });
 });
 
+describe("createDraftPr creating a file", () => {
+  const creation = (name: string) =>
+    ["--- /dev/null", `+++ b/${name}`, "@@ -0,0 +1,2 @@", "+one", "+two", ""].join("\n");
+  const input = { base: "main", branch: "qa-agent/fix-run1-1", title: "t", body: "b" };
+
+  it("refuses a creation patch for a path that already holds content on the base, before writing", async () => {
+    const { port, calls } = portWith((req) => {
+      if (req.path.startsWith("/git/ref/")) return { object: { sha: "base1" } };
+      if (req.path.startsWith("/git/commits/")) return { tree: { sha: "tree1" } };
+      if (req.path.startsWith("/contents/tests/a.spec.ts")) {
+        return { type: "file", encoding: "base64", content: Buffer.from("existing\n").toString("base64") };
+      }
+      throw new Error(`unexpected ${req.method} ${req.path}`);
+    });
+    await expect(port.createDraftPr({ ...input, patch: creation("tests/a.spec.ts") })).rejects.toMatchObject({
+      status: 422,
+      message: "patch creates a file that already exists",
+    });
+    expect(calls.some((c) => c.method === "POST")).toBe(false);
+  });
+
+  it("still creates a file that does not exist on the base", async () => {
+    const { port, calls } = portWith((req) => {
+      if (req.path.startsWith("/git/ref/")) return { object: { sha: "base1" } };
+      if (req.path.startsWith("/git/commits/")) return { tree: { sha: "tree1" } };
+      if (req.path.startsWith("/contents/")) throw new GitHubPortError(404, "Not Found");
+      if (req.path === "/git/blobs") return { sha: "blob1" };
+      if (req.path === "/git/trees") return { sha: "tree2" };
+      if (req.path === "/git/commits") return { sha: "commit2" };
+      if (req.path === "/git/refs") return {};
+      if (req.path === "/pulls") return { number: 5, html_url: "https://example.test/pull/5" };
+      throw new Error(`unexpected ${req.method} ${req.path}`);
+    });
+    await expect(port.createDraftPr({ ...input, patch: creation("tests/new.spec.ts") })).resolves.toEqual({
+      number: 5,
+      url: "https://example.test/pull/5",
+    });
+    expect(calls.find((c) => c.path === "/git/blobs")?.body).toEqual({ content: "one\ntwo\n", encoding: "utf-8" });
+  });
+});
+
 describe("githubRequest", () => {
   it("defaults to Connect credentials carrying only installationToken", async () => {
     const call = vi.fn(async (_input: { credentials?: Record<string, unknown> }) => ({

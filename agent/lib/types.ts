@@ -127,6 +127,7 @@ export const FixProofSchema = z.object({
   spec: z.string(),
   exitCode: z.number(),
   diffHash: z.string(),
+  headSha: z.string(),
   mac: z.string(),
 });
 export type FixProof = z.infer<typeof FixProofSchema>;

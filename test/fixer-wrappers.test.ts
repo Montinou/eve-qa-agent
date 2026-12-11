@@ -84,9 +84,18 @@ describe("read_file / write_file", () => {
 
   it("writes through the guard and reports the absolute path", async () => {
     const session = fakeSession();
-    const result = await handleWriteFile({ path: "tests/a.spec.ts", content: "x" }, ctxFor(session));
-    expect(result).toEqual({ ok: true, path: "/work/repo/tests/a.spec.ts" });
-    expect(session.files["/work/repo/tests/a.spec.ts"]).toBe("x");
+    const result = await handleWriteFile({ path: "examples/demo-app/tests/a.spec.ts", content: "x" }, ctxFor(session));
+    expect(result).toEqual({ ok: true, path: "/work/repo/examples/demo-app/tests/a.spec.ts" });
+    expect(session.files["/work/repo/examples/demo-app/tests/a.spec.ts"]).toBe("x");
+  });
+
+  it("confines writes to the configured app's tests directory", async () => {
+    const session = fakeSession();
+    for (const path of ["examples/demo-app/node_modules/@playwright/test/cli.js", "examples/demo-app/.env", "tests/a.spec.ts"]) {
+      const result = await handleWriteFile({ path, content: "x" }, ctxFor(session));
+      expect(result.ok, path).toBe(false);
+    }
+    expect(session.files).toEqual({});
   });
 
   it("returns ok:false instead of throwing when the sandbox cannot be opened", async () => {

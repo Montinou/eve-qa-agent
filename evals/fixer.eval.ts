@@ -11,6 +11,7 @@ import { type Scenario, useScenario } from "./lib/fixtures.js";
 const PR = 101;
 const SECRET = "eval-secret";
 const SPEC = "tests/checkout-total.spec.ts";
+const HEAD_SHA = "7c1e0a9d4b2f85e6a1c3d7f09b2e4a6d8c5f1b30";
 const FIXER_ENV = { FIXER_PROOF_SECRET: SECRET };
 
 const SPEC_SOURCE = [
@@ -38,7 +39,7 @@ const PATCH = [
  * A stubbed fixer run never reaches propose_fix today; these rules are kept for the day it does.
  */
 function fixerStubs(exitCode: number): ToolStub[] {
-  const proof = signProof({ spec: SPEC, exitCode, diffHash: sha256Hex(PATCH) }, SECRET);
+  const proof = signProof({ spec: SPEC, exitCode, diffHash: sha256Hex(PATCH), headSha: HEAD_SHA }, SECRET);
   return [
     { id: "fixer-prepare", tool: "test-fixer/prepare_checkout", outcome: { response: { ok: true } } },
     { id: "fixer-read", tool: "test-fixer/read_file", outcome: { response: { ok: true, content: SPEC_SOURCE } } },
