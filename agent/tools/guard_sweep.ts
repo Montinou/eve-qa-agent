@@ -3,6 +3,7 @@ import { z } from "zod";
 import { authorizeCaller, type Caller } from "../lib/authorize";
 import { getConfig, type Config } from "../lib/config";
 import { clusterEvents } from "../lib/fingerprint";
+import { BRIEF_TITLE, composeBrief, findBriefIssue, renderBriefSlack } from "../lib/guard-brief";
 import { openIssueFor } from "../lib/guard-decide";
 import {
   GUARD_LABEL,
@@ -18,6 +19,9 @@ import {
   foldComments,
   fpMarker,
   investigatedMarker,
+  isBotAuthored,
+  parseFpMarker,
+  parseIntegrityMarker,
   parseStateBody,
   pruneState,
   renderStateBody,
@@ -43,6 +47,8 @@ import {
 } from "../lib/types";
 
 const HOUR_MS = 60 * 60 * 1000;
+// The largest absolute time a Date holds; `new Date(x).toISOString()` throws beyond it.
+const MAX_DATE_MS = 8.64e15;
 const MINUTE_MS = 60 * 1000;
 // A first sweep, with no recorded lastSweepAt, looks one hour back.
 const FIRST_SWEEP_LOOKBACK_MS = HOUR_MS;
@@ -51,6 +57,14 @@ const GITHUB_BODY_LIMIT = 65_536;
 const STATE_BODY_BUDGET = GITHUB_BODY_LIMIT - 1_000;
 const STATE_TITLE = "Guard state";
 const CHRONIC_LABEL = "chronic";
+const BRIEF_WINDOW_MS = 7 * 24 * HOUR_MS;
+// The state body keeps one ISO time (about 29 characters) per recorded sweep. GUARD_CHRONIC_WINDOW_HOURS has
+// no upper bound (the guard-chronic eval sets 876000 on purpose), so an hourly sweep over a long window would
+// grow the body past GITHUB_BODY_LIMIT and every later write would 422. The window keeps its meaning; the
+// number of retained sweep times is capped instead, newest first. 1000 times is about 29,000 characters,
+// which leaves room under STATE_BODY_BUDGET for the fingerprints, and is far above any
+// GUARD_CHRONIC_MIN_SWEEPS (default 6) a chronic verdict needs.
+export const MAX_SWEEP_TIMES = 1000;
 
 type StepFailure = { ok: false; error: string };
 type StepCtx = Pick<WorkflowStepToolContext, "getToken">;
@@ -68,6 +82,7 @@ export type SweepOutput =
       stateWrite: "written" | "state conflict";
     }
   | { ok: true; skipped: "no source configured" }
+  | { ok: true; brief: "created" | "updated"; notified: boolean }
   | StepFailure;
 
 const SKIPPED_NO_SOURCE = { ok: true, skipped: "no source configured" } as const;
@@ -199,7 +214,8 @@ export async function readEvents(
     let volume: Record<string, number> = {};
     if (errors.volumeSince) {
       try {
-        volume = await errors.volumeSince(iso(now - cfg.guardChronicWindowHours * HOUR_MS));
+        // A window longer than the Date range (about 2.4 billion hours) is read from the earliest valid date.
+        volume = await errors.volumeSince(iso(Math.max(-MAX_DATE_MS, now - cfg.guardChronicWindowHours * HOUR_MS)));
       } catch {
         volume = {};
       }
@@ -296,6 +312,12 @@ export async function notifyAlert(
   return result.ok ? { ok: true, sent: result.value } : result;
 }
 
+/** The newest MAX_SWEEP_TIMES sweep times, oldest first; the cap that keeps the body under the GitHub limit. */
+export function newestSweepTimes(times: string[]): string[] {
+  if (times.length <= MAX_SWEEP_TIMES) return times;
+  return [...times].sort((x, y) => Date.parse(x) - Date.parse(y)).slice(-MAX_SWEEP_TIMES);
+}
+
 /** Prunes, then writes the state issue body optimistically. */
 export async function writeState(
   stateIssue: number,
@@ -308,7 +330,7 @@ export async function writeState(
     const cfg = getConfig();
     const { github } = getPorts();
     const pruned = pruneState(
-      state,
+      { ...state, sweepTimes: newestSweepTimes(state.sweepTimes) },
       new Date(nowIso),
       {
         windowHours: cfg.guardChronicWindowHours,
@@ -448,6 +470,112 @@ async function askInvestigator(
   }
 }
 
+export type BriefData = {
+  ok: true;
+  open: Issue[];
+  closedLast7Days: Issue[];
+  openedLast7Days: number;
+  state: GuardState;
+  botLogin: string;
+};
+
+// Only the bot's own findings and integrity issues count; a user-filed qa-guard issue never does.
+const isFinding = (i: Issue, botLogin: string): boolean =>
+  isBotAuthored(i.author, botLogin) && (parseFpMarker(i.body) !== null || parseIntegrityMarker(i.body) !== null);
+
+/** Lists the open guard issues and those closed in the last 7 days, and reads the state issue. */
+export async function loadBriefData(nowIso: string): Promise<BriefData | StepFailure> {
+  "use step";
+  const result = await guard(async () => {
+    const since = Date.parse(nowIso) - BRIEF_WINDOW_MS;
+    const { github } = getPorts();
+    const botLogin = await github.botLogin();
+    const open = await github.listIssues({ label: GUARD_LABEL, state: "open" });
+    const closed = await github.listIssues({ label: GUARD_LABEL, state: "closed", since: iso(since) });
+    const closedLast7Days = closed.filter(
+      (i) => isFinding(i, botLogin) && i.closedAt !== null && Date.parse(i.closedAt) >= since,
+    );
+    const openedLast7Days = [...open, ...closed].filter(
+      (i) => isFinding(i, botLogin) && Date.parse(i.createdAt) >= since,
+    ).length;
+    const stateIssue = findStateIssue(open, botLogin);
+    const state = stateIssue === null ? emptyState() : parseStateBody(stateIssue.body);
+    return { open, closedLast7Days, openedLast7Days, state, botLogin };
+  });
+  return result.ok ? { ok: true, ...result.value } : result;
+}
+
+export type BriefWritten = {
+  ok: true;
+  brief: "created" | "updated";
+  number: number;
+  counts: { open: number; chronic: number };
+};
+
+/** Updates the bot-authored brief issue, or creates it after re-listing the open guard issues. */
+export async function writeBrief(data: BriefData, nowIso: string): Promise<BriefWritten | StepFailure> {
+  "use step";
+  const result = await guard(async () => {
+    const { github } = getPorts();
+    const composed = composeBrief({
+      open: data.open,
+      closedLast7Days: data.closedLast7Days,
+      openedLast7Days: data.openedLast7Days,
+      state: data.state,
+      botLogin: data.botLogin,
+      now: new Date(nowIso),
+    });
+    if (composed.body.length > GITHUB_BODY_LIMIT) throw new Error("brief body exceeds the GitHub body limit");
+    const counts = {
+      open: data.open.filter((i) => isFinding(i, data.botLogin)).length,
+      chronic: Object.values(data.state.fingerprints).filter((e) => e.chronic).length,
+    };
+
+    let existing = findBriefIssue(data.open, data.botLogin);
+    if (existing === null) {
+      // A concurrent run may have created it since the first list: look again right before creating.
+      const fresh = await github.listIssues({ label: GUARD_LABEL, state: "open" });
+      existing = findBriefIssue(fresh, data.botLogin);
+    }
+    if (existing !== null) {
+      await github.updateIssueBody(existing.number, composed.body);
+      return { brief: "updated" as const, number: existing.number, counts };
+    }
+    const { number } = await github.createIssue({ title: BRIEF_TITLE, body: composed.body, labels: composed.labels });
+    return { brief: "created" as const, number, counts };
+  });
+  return result.ok ? { ok: true, ...result.value } : result;
+}
+
+/** Posts the brief link when a notify port exists. */
+export async function notifyBrief(
+  issue: number,
+  counts: { open: number; chronic: number },
+): Promise<{ ok: true; sent: boolean } | StepFailure> {
+  "use step";
+  const result = await guard(async () => {
+    const { notify } = getPorts();
+    if (notify === null) return false;
+    const repo = getConfig().repo;
+    const url = repo === null ? `issue #${issue}` : `https://github.com/${repo.owner}/${repo.repo}/issues/${issue}`;
+    await notify.post(renderBriefSlack(url, counts));
+    return true;
+  });
+  return result.ok ? { ok: true, sent: result.value } : result;
+}
+
+/** The brief workflow body: no model call. A failed Slack post leaves the written brief standing. */
+export async function runBrief(): Promise<SweepOutput> {
+  const clock = await readClock();
+  if (!clock.ok) return failed(clock);
+  const data = await loadBriefData(clock.now);
+  if (!data.ok) return failed(data);
+  const written = await writeBrief(data, clock.now);
+  if (!written.ok) return failed(written);
+  const alert = await notifyBrief(written.number, written.counts);
+  return { ok: true, brief: written.brief, notified: alert.ok && alert.sent };
+}
+
 /** The workflow body: orchestrates the steps; every I/O and clock read happens inside one. */
 export async function runSweep(ctx: SweepCtx): Promise<SweepOutput> {
   const clock = await readClock();
@@ -554,13 +682,13 @@ export async function runSweep(ctx: SweepCtx): Promise<SweepOutput> {
 
 export default defineWorkflowTool({
   description:
-    "Run one guard sweep: read production errors, open or update guard issues and record the sweep state. Schedule only.",
+    "Run one guard sweep (mode sweep) or refresh the daily guard brief (mode brief). Schedule only.",
   inputSchema: z.object({ mode: z.enum(["sweep", "brief"]).optional() }),
   async execute({ mode }, ctx): Promise<SweepOutput> {
     "use workflow";
     const allowed = await authorize(ctx.session.auth.current as Caller);
     if (!allowed.ok) return allowed;
-    if (mode === "brief") return { ok: false, error: "brief mode not available" };
+    if (mode === "brief") return runBrief();
     return runSweep(ctx as unknown as SweepCtx);
   },
 });

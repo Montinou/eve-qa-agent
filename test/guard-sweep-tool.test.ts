@@ -307,6 +307,7 @@ describe("writes", () => {
   });
 
   it("notifyAlert does nothing when notify is null", async () => {
+    wrapPorts(() => ({ notify: null }));
     expect(await notifyAlert(classified(), 4)).toEqual({ ok: true, sent: false });
     expect(writes()).toEqual([]);
   });
@@ -532,7 +533,7 @@ describe("pure steps are guarded", () => {
 });
 
 describe("tool definition", () => {
-  it("is a workflow tool whose brief mode is not available and which refuses a non-schedule caller", async () => {
+  it("is a workflow tool which refuses a non-schedule caller", async () => {
     const tool = guardSweep as unknown as {
       execute(input: { mode?: string }, ctx: unknown): Promise<unknown>;
     };
@@ -542,7 +543,23 @@ describe("tool definition", () => {
       agent: () => ({ send: async () => ({ result: async () => ({ status: "failed", data: null }) }) }),
     });
     expect(await tool.execute({ mode: "sweep" }, ctx(githubRequester("writer")))).toEqual({ ok: false, error: "not allowed" });
-    expect(await tool.execute({ mode: "brief" }, ctx(scheduleCaller()))).toEqual({ ok: false, error: "brief mode not available" });
+    expect(await tool.execute({ mode: "brief" }, ctx(githubRequester("writer")))).toEqual({ ok: false, error: "not allowed" });
     expect(writes()).toEqual([]);
+  });
+
+  it("mode brief dispatches to the brief steps", async () => {
+    const tool = guardSweep as unknown as {
+      execute(input: { mode?: string }, ctx: unknown): Promise<unknown>;
+    };
+    const agent = vi.fn();
+    const ctx = {
+      session: { auth: { current: scheduleCaller() } },
+      abortSignal: new AbortController().signal,
+      agent,
+    };
+    expect(await tool.execute({ mode: "brief" }, ctx)).toEqual({ ok: true, brief: "created", notified: true });
+    expect(writes().find((w) => w.op === "createIssue")).toMatchObject({ title: "Guard brief", labels: ["qa-guard"] });
+    expect(writes().find((w) => w.op === "notify")).toBeDefined();
+    expect(agent).not.toHaveBeenCalled();
   });
 });
