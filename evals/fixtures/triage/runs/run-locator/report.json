@@ -1,0 +1,38 @@
+{
+  "config": { "rootDir": "/work/tests" },
+  "suites": [
+    {
+      "title": "profile.spec.ts",
+      "file": "profile.spec.ts",
+      "suites": [
+        {
+          "title": "Profile",
+          "file": "profile.spec.ts",
+          "specs": [
+            {
+              "title": "saves the display name",
+              "ok": false,
+              "file": "profile.spec.ts",
+              "tests": [
+                {
+                  "projectName": "chromium",
+                  "status": "unexpected",
+                  "results": [
+                    {
+                      "status": "failed",
+                      "retry": 0,
+                      "error": {
+                        "message": "Error: locator.click: Timeout 5000ms exceeded.\nCall log:\n  - waiting for getByTestId('save-profile-button')\n  - locator resolved to 0 elements"
+                      },
+                      "attachments": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

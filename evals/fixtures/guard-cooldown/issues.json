@@ -1,0 +1,18 @@
+[
+  {
+    "number": 1,
+    "title": "Guard state",
+    "body": "<!-- qa-agent:guard-state -->\n```json\n{\n  \"version\": 1,\n  \"lastSweepAt\": null,\n  \"sweepTimes\": [],\n  \"investigations\": [],\n  \"fingerprints\": {\n    \"dc4ca9e56132be465a211c46ca2ee53ccea749e4eb36d6d31de4ba5297adf499\": {\n      \"class\": \"user_facing\",\n      \"route\": \"/api/orders\",\n      \"summary\": \"order total mismatch for cart\",\n      \"lastAlertAt\": \"2026-12-11T09:00:00.000Z\",\n      \"lastSeenAt\": \"2026-12-11T09:00:00.000Z\",\n      \"samples\": [\n        {\n          \"at\": \"2026-12-11T09:00:00.000Z\",\n          \"failures\": 25,\n          \"volume\": null\n        }\n      ],\n      \"chronic\": false\n    }\n  }\n}\n```\n",
+    "state": "open",
+    "labels": [
+      "qa-guard"
+    ],
+    "author": {
+      "login": "qa-agent-fixture[bot]",
+      "type": "Bot"
+    },
+    "createdAt": "2026-12-10T08:00:00.000Z",
+    "updatedAt": "2026-12-10T08:00:00.000Z",
+    "closedAt": null
+  }
+]

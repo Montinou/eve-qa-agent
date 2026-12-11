@@ -275,10 +275,18 @@ export function createGitHubPort(deps: GitHubPortDeps = {}): GitHubPort {
         }
       }
       const baseSha = (await getJson<{ object: { sha: string } }>(`/git/ref/heads/${base}`)).object.sha;
+      // The proof is bound to i.headSha; a patch built on any other tip was never run.
+      if (baseSha !== i.headSha) throw new GitHubPortError(409, "branch moved since the proven commit");
       const treeSha = (await getJson<{ tree: { sha: string } }>(`/git/commits/${baseSha}`)).tree.sha;
       const files: Array<{ path: string; content: string }> = [];
       for (const t of targets) {
-        const current = t.from === "/dev/null" ? "" : await getFile(t.to, baseSha);
+        const created = t.from === "/dev/null";
+        const existing = await getFile(t.to, baseSha);
+        // A creation must not replace a file the base already holds, whatever its content.
+        if (created && existing !== null) {
+          throw new GitHubPortError(422, "patch creates a file that already exists");
+        }
+        const current = created ? "" : existing;
         const next = current === null ? false : applyPatch(current, t.p);
         if (next === false) throw new GitHubPortError(422, "patch does not apply");
         files.push({ path: t.to, content: next });

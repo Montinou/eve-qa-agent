@@ -1,0 +1,10 @@
+{
+  "id": "carts-negative-total",
+  "description": "Synthetic rule: carts whose total is negative",
+  "path": "/api/health/integrity",
+  "auth": "none",
+  "select": "carts.negativeTotal",
+  "op": "gt",
+  "threshold": 0,
+  "severity": "high"
+}

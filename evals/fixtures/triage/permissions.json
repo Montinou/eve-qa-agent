@@ -1,0 +1,4 @@
+{
+  "default": "read",
+  "dev-one": "write"
+}

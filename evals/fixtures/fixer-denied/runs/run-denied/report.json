@@ -1,0 +1,46 @@
+{
+  "config": {
+    "rootDir": "/work/tests"
+  },
+  "suites": [
+    {
+      "title": "checkout-total.spec.ts",
+      "file": "checkout-total.spec.ts",
+      "suites": [
+        {
+          "title": "Checkout",
+          "file": "checkout-total.spec.ts",
+          "specs": [
+            {
+              "title": "applies shipping to the checkout total",
+              "ok": false,
+              "file": "checkout-total.spec.ts",
+              "tests": [
+                {
+                  "projectName": "chromium",
+                  "status": "unexpected",
+                  "results": [
+                    {
+                      "status": "failed",
+                      "retry": 0,
+                      "error": {
+                        "message": "Error: expected 45.00 received 40.00 on checkout total"
+                      },
+                      "attachments": [
+                        {
+                          "name": "trace",
+                          "path": "/work/test-results/checkout-1/trace.zip",
+                          "contentType": "application/zip"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

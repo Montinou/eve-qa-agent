@@ -1,0 +1,34 @@
+[
+  {
+    "number": 1,
+    "title": "Guard state",
+    "body": "<!-- qa-agent:guard-state -->\n```json\n{\n  \"version\": 1,\n  \"lastSweepAt\": null,\n  \"sweepTimes\": [],\n  \"investigations\": [],\n  \"fingerprints\": {}\n}\n```\n",
+    "state": "open",
+    "labels": [
+      "qa-guard"
+    ],
+    "author": {
+      "login": "qa-agent-fixture[bot]",
+      "type": "Bot"
+    },
+    "createdAt": "2026-12-10T08:00:00.000Z",
+    "updatedAt": "2026-12-10T08:00:00.000Z",
+    "closedAt": null
+  },
+  {
+    "number": 2,
+    "title": "[guard] order total mismatch for cart",
+    "body": "<!-- qa-agent:fp=dc4ca9e56132be465a211c46ca2ee53ccea749e4eb36d6d31de4ba5297adf499 -->\n\nSynthetic open finding.\n",
+    "state": "open",
+    "labels": [
+      "qa-guard"
+    ],
+    "author": {
+      "login": "qa-agent-fixture[bot]",
+      "type": "Bot"
+    },
+    "createdAt": "2026-12-10T09:00:00.000Z",
+    "updatedAt": "2026-12-10T09:00:00.000Z",
+    "closedAt": null
+  }
+]
