@@ -73,10 +73,6 @@ describe("authorizeCaller", () => {
     expect(await authorizeCaller("triage_run", ciPrincipal(cfg), deps("write"))).toEqual({ ok: false, error: "not allowed" });
   });
 
-  it("triage_run admits a local-dev caller", async () => {
-    expect(await authorizeCaller("triage_run", localDevCaller(), deps("none"))).toEqual({ ok: true, via: "local" });
-  });
-
   it("a github-webhook comment turn without kind ci-turn is not a CI turn", async () => {
     expect(isCiTurn(githubRequester("dev"))).toBe(false);
     expect(isCiTurn(ciTurn("dev"))).toBe(true);

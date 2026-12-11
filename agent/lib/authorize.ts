@@ -102,9 +102,7 @@ export async function authorizeCaller(tool: ToolName, c: Caller, deps: Authorize
       if (isLocalDev(c)) return { ok: true, via: "local" };
       return writer(c, deps);
     case "triage_run":
-      if (isCiTurn(c)) return { ok: true, via: "ci-turn" };
-      if (isLocalDev(c)) return { ok: true, via: "local" };
-      return writer(c, deps);
+      return isCiTurn(c) ? { ok: true, via: "ci-turn" } : writer(c, deps);
     case "propose_fix":
       return writer(c, deps);
     case "guard_command": {

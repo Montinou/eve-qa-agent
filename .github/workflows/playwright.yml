@@ -16,36 +16,8 @@ permissions:
   contents: read
 
 jobs:
-  select:
-    name: Select specs
-    if: ${{ github.event_name == 'pull_request' }}
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      id-token: write
-    outputs:
-      mode: ${{ steps.select.outputs.mode }}
-      specs: ${{ steps.select.outputs.specs }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Select specs
-        id: select
-        uses: ./action/select-tests
-        with:
-          base: ${{ github.event.pull_request.base.sha }}
-          head: ${{ github.event.pull_request.head.sha }}
-          app-root: examples/demo-app
-          catalog: examples/demo-app/tests/catalog.json
-          QA_AGENT_URL: ${{ vars.QA_AGENT_URL }}
-          QA_AGENT_CI_AUDIENCE: ${{ vars.QA_AGENT_CI_AUDIENCE }}
-
   test:
     name: Shard ${{ matrix.shard }} of 2
-    needs: select
-    # select is skipped outside pull requests, so a push or a dispatch still runs every spec; only mode none skips it.
-    if: ${{ !cancelled() && (needs.select.result == 'skipped' || needs.select.outputs.mode != 'none') }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -64,7 +36,7 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Run shard
         env:
-          SPECS: ${{ needs.select.outputs.mode == 'subset' && needs.select.outputs.specs || inputs.specs }}
+          SPECS: ${{ inputs.specs }}
         working-directory: examples/demo-app
         run: npx playwright test --shard=${{ matrix.shard }}/2 $SPECS
       - name: Upload blob report
