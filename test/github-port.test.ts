@@ -310,7 +310,7 @@ describe("createGitHubPort", () => {
       throw new Error(`unexpected ${req.method} ${req.path}`);
     });
     await expect(
-      port.createDraftPr({ base: "feat/x", branch: "qa-agent/fix-run1-1", patch, title: "t", body: "b" }),
+      port.createDraftPr({ base: "feat/x", branch: "qa-agent/fix-run1-1", headSha: "base1", patch, title: "t", body: "b" }),
     ).resolves.toEqual({ number: 77, url: "https://example.test/pull/77" });
     const by = (p: string) => calls.find((c) => c.path === p)?.body;
     expect(by("/git/blobs")).toEqual({ content: "one\nthree\n", encoding: "utf-8" });
@@ -336,7 +336,7 @@ describe("createGitHubPort", () => {
       if (req.path.startsWith("/git/commits/")) return { tree: { sha: "tree1" } };
       return { type: "file", encoding: "base64", content: Buffer.from("actual\n").toString("base64") };
     });
-    const input = { base: "main", branch: "qa-agent/fix-run1-1", title: "t", body: "b" };
+    const input = { base: "main", branch: "qa-agent/fix-run1-1", headSha: "base1", title: "t", body: "b" };
     await expect(port.createDraftPr({ ...input, patch: mk("tests/a.ts", "wrong") })).rejects.toMatchObject({
       status: 422,
     });
@@ -346,6 +346,64 @@ describe("createGitHubPort", () => {
     await expect(
       port.createDraftPr({ ...input, branch: "../evil", patch: mk("tests/a.ts", "actual") }),
     ).rejects.toMatchObject({ status: 400 });
+    expect(calls.some((c) => c.method === "POST")).toBe(false);
+  });
+});
+
+describe("createDraftPr creating a file", () => {
+  const creation = (name: string) =>
+    ["--- /dev/null", `+++ b/${name}`, "@@ -0,0 +1,2 @@", "+one", "+two", ""].join("\n");
+  const input = { base: "main", branch: "qa-agent/fix-run1-1", headSha: "base1", title: "t", body: "b" };
+
+  it("refuses a creation patch for a path that already holds content on the base, before writing", async () => {
+    const { port, calls } = portWith((req) => {
+      if (req.path.startsWith("/git/ref/")) return { object: { sha: "base1" } };
+      if (req.path.startsWith("/git/commits/")) return { tree: { sha: "tree1" } };
+      if (req.path.startsWith("/contents/tests/a.spec.ts")) {
+        return { type: "file", encoding: "base64", content: Buffer.from("existing\n").toString("base64") };
+      }
+      throw new Error(`unexpected ${req.method} ${req.path}`);
+    });
+    await expect(port.createDraftPr({ ...input, patch: creation("tests/a.spec.ts") })).rejects.toMatchObject({
+      status: 422,
+      message: "patch creates a file that already exists",
+    });
+    expect(calls.some((c) => c.method === "POST")).toBe(false);
+  });
+
+  it("still creates a file that does not exist on the base", async () => {
+    const { port, calls } = portWith((req) => {
+      if (req.path.startsWith("/git/ref/")) return { object: { sha: "base1" } };
+      if (req.path.startsWith("/git/commits/")) return { tree: { sha: "tree1" } };
+      if (req.path.startsWith("/contents/")) throw new GitHubPortError(404, "Not Found");
+      if (req.path === "/git/blobs") return { sha: "blob1" };
+      if (req.path === "/git/trees") return { sha: "tree2" };
+      if (req.path === "/git/commits") return { sha: "commit2" };
+      if (req.path === "/git/refs") return {};
+      if (req.path === "/pulls") return { number: 5, html_url: "https://example.test/pull/5" };
+      throw new Error(`unexpected ${req.method} ${req.path}`);
+    });
+    await expect(port.createDraftPr({ ...input, patch: creation("tests/new.spec.ts") })).resolves.toEqual({
+      number: 5,
+      url: "https://example.test/pull/5",
+    });
+    expect(calls.find((c) => c.path === "/git/blobs")?.body).toEqual({ content: "one\ntwo\n", encoding: "utf-8" });
+  });
+});
+
+describe("createDraftPr on a moved branch", () => {
+  const patch = ["--- a/tests/a.spec.ts", "+++ b/tests/a.spec.ts", "@@ -1 +1 @@", "-one", "+two", ""].join("\n");
+  const input = { base: "feat/x", branch: "qa-agent/fix-run1-1", title: "t", body: "b" };
+
+  it("refuses with 409 when the branch tip is not the proven commit, before writing", async () => {
+    const { port, calls } = portWith((req) => {
+      if (req.path === "/git/ref/heads/feat/x") return { object: { sha: "moved2" } };
+      throw new Error(`unexpected ${req.method} ${req.path}`);
+    });
+    await expect(port.createDraftPr({ ...input, headSha: "proven1", patch })).rejects.toMatchObject({
+      status: 409,
+      message: "branch moved since the proven commit",
+    });
     expect(calls.some((c) => c.method === "POST")).toBe(false);
   });
 });

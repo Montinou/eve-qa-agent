@@ -77,12 +77,12 @@ afterEach(() => {
 });
 
 describe("createFixturePorts", () => {
-  it("exposes the fixture bot login, null errors and the fixture probes and notify", async () => {
+  it("exposes the fixture bot login and null errors, probes and notify", async () => {
     const ports = createFixturePorts(dir);
     expect(await ports.github.botLogin()).toBe(BOT);
     expect(ports.errors).toBeNull();
-    expect(ports.probes).not.toBeNull();
-    expect(ports.notify).not.toBeNull();
+    expect(ports.probes).toBeNull();
+    expect(ports.notify).toBeNull();
   });
 
   it("getRunReport reads runs/<id>/report.json", async () => {
@@ -181,7 +181,7 @@ describe("createFixturePorts", () => {
     await gh.addLabels(1, ["qa-guard"]);
     await gh.updateIssueBody(1, "b");
     await gh.createIssue({ title: "t", body: "b", labels: ["qa-guard"] });
-    await gh.createDraftPr({ base: "main", branch: "qa/fix", patch: "p", title: "t", body: "b" });
+    await gh.createDraftPr({ base: "main", branch: "qa/fix", headSha: "a".repeat(40), patch: "p", title: "t", body: "b" });
     const ops = writes().map((w) => w.op);
     expect(ops).toEqual([
       "createComment",
