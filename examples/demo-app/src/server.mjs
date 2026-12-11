@@ -4,6 +4,7 @@ import { createCart } from "./cart/cart.mjs";
 import { listProducts, findProduct } from "./catalog/products.mjs";
 import { checkout } from "./checkout/checkout.mjs";
 import { verifyCredentials } from "./auth/session.mjs";
+import { integrityCounts } from "./health/integrity.mjs";
 import {
   cartPage,
   checkoutPage,
@@ -112,6 +113,9 @@ export function createApp(opts = {}) {
       if (!order) return sendJson(res, 400, { error: "cart is empty" });
       cart.clear();
       return sendJson(res, 200, order);
+    }
+    if (key === "GET /api/health/integrity") {
+      return sendJson(res, 200, integrityCounts(fault));
     }
     if (key === "POST /api/reset") {
       cart.clear();
