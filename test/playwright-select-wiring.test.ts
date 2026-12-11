@@ -29,7 +29,7 @@ describe("playwright select wiring", () => {
   });
 
   it("select checks out with fetch-depth 0", () => {
-    expect(job("select")).toMatch(/uses: actions\/checkout@v\d\s+with:\s+fetch-depth: 0/);
+    expect(job("select")).toMatch(/uses: actions\/checkout@[0-9a-f]{40}\s+# v\d+\.\d+\.\d+\s+with:\s+fetch-depth: 0/);
   });
 
   it("select runs the action on the PR shas for the demo app and exposes mode and specs", () => {

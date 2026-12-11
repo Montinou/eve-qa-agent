@@ -16,16 +16,44 @@ permissions:
   contents: read
 
 jobs:
+  select:
+    name: Select specs
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      mode: ${{ steps.select.outputs.mode }}
+      specs: ${{ steps.select.outputs.specs }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - name: Select specs
+        id: select
+        uses: ./action/select-tests
+        with:
+          base: ${{ github.event.pull_request.base.sha }}
+          head: ${{ github.event.pull_request.head.sha }}
+          app-root: examples/demo-app
+          catalog: examples/demo-app/tests/catalog.json
+          QA_AGENT_URL: ${{ vars.QA_AGENT_URL }}
+          QA_AGENT_CI_AUDIENCE: ${{ vars.QA_AGENT_CI_AUDIENCE }}
+
   test:
     name: Shard ${{ matrix.shard }} of 2
+    needs: select
+    # select is skipped outside pull requests, so a push or a dispatch still runs every spec; only mode none skips it.
+    if: ${{ !cancelled() && (needs.select.result == 'skipped' || needs.select.outputs.mode != 'none') }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         shard: [1, 2]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "26.x"
           cache: npm
@@ -36,12 +64,12 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Run shard
         env:
-          SPECS: ${{ inputs.specs }}
+          SPECS: ${{ needs.select.outputs.mode == 'subset' && needs.select.outputs.specs || inputs.specs }}
         working-directory: examples/demo-app
         run: npx playwright test --shard=${{ matrix.shard }}/2 $SPECS
       - name: Upload blob report
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: blob-report-${{ matrix.shard }}
           path: examples/demo-app/blob-report
@@ -52,15 +80,15 @@ jobs:
     if: ${{ !cancelled() && needs.test.result != 'skipped' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "26.x"
           cache: npm
       - name: Install dependencies
         run: npm ci
       - name: Download blob reports
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: blob-report-*
           path: examples/demo-app/all-blob-reports
@@ -71,7 +99,7 @@ jobs:
         working-directory: examples/demo-app
         run: npx playwright merge-reports --reporter=json ./all-blob-reports
       - name: Upload merged JSON report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: playwright-report-json
           path: examples/demo-app/report.json

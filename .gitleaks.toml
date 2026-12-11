@@ -1,0 +1,20 @@
+# gitleaks configuration for the whole-history scan in .github/workflows/leak-scan.yml.
+title = "eve-qa-agent gitleaks config"
+
+[extend]
+useDefault = true
+
+# Two synthetic test fixtures, nothing real. An allowlist with condition = "AND" only skips a
+# finding when BOTH the path and the secret value match, so a different (real) secret added to
+# either file is still reported.
+[[allowlists]]
+description = "Synthetic Slack-token-shaped and JWT-shaped fixtures used by unit tests"
+condition = "AND"
+paths = [
+  '''^test/notify-port\.test\.ts$''',
+  '''^test/secrets\.test\.ts$''',
+]
+regexes = [
+  '''^xoxb-123456789012-abcdefghijklmnop$''',
+  '''^eyJhbGciOiJIUzI1NiJ9\.eyJzdWIiOiJ0ZXN0In0\.signaturePart_01$''',
+]

@@ -51,8 +51,9 @@ describe("renderTriageComment", () => {
   });
 
   it("with fixHints false no hint is rendered", () => {
-    const body = renderTriageComment(RUN, [item(1, { verdict: "test_bug", confidence: 1 })], { fixHints: false });
-    expect(body).not.toContain("@qa-lead");
+    const body = renderTriageComment(RUN, [item(1, { verdict: "test_bug", confidence: 1 })], { fixHints: false, botLogin: BOT.login });
+    expect(body).not.toContain("Fix hints:");
+    expect(body).not.toContain(" fix 1");
   });
 
   it("with fixHints true the fix hint shows for test_bug at exactly the threshold, hides just below it, never for app_bug at confidence 1, flaky, environment or unknown", () => {
@@ -64,13 +65,31 @@ describe("renderTriageComment", () => {
       item(5, { verdict: "environment", confidence: 1 }),
       item(6, { verdict: "unknown", confidence: 0 }),
     ];
-    const body = renderTriageComment(RUN, triage, { fixHints: true, fixMinConfidence: 0.7 });
-    expect(body).toContain("@qa-lead fix 1");
-    expect(body).not.toContain("@qa-lead fix 2");
-    expect(body).not.toContain("@qa-lead fix 3");
-    expect(body).not.toContain("@qa-lead fix 4");
-    expect(body).not.toContain("@qa-lead fix 5");
-    expect(body).not.toContain("@qa-lead fix 6");
+    const body = renderTriageComment(RUN, triage, { fixHints: true, fixMinConfidence: 0.7, botLogin: BOT.login });
+    expect(body).toContain("`@qa-agent-fixture fix 1`");
+    for (const n of [2, 3, 4, 5, 6]) expect(body).not.toContain(` fix ${n}\``);
+  });
+
+  it("builds the hint from the bot login of the running App, with [bot] stripped, inside a code span", () => {
+    const body = renderTriageComment(RUN, [item(1, { verdict: "test_bug", confidence: 0.9 })], {
+      fixHints: true,
+      botLogin: "acme-qa[bot]",
+    });
+    expect(body).toContain("- `@acme-qa fix 1`");
+    expect(body).not.toContain("qa-lead");
+    expect(body).not.toContain("qa-agent-fixture");
+    // Every line that carries a mention puts it in a code span, so GitHub notifies nobody.
+    const mentions = body.split("\n").filter((line) => line.includes("@acme-qa"));
+    expect(mentions).toEqual(["- `@acme-qa fix 1`"]);
+    expect(body.replace(/`[^`\n]*`/g, "")).not.toMatch(/@acme-qa/);
+  });
+
+  it("uses a code-span placeholder, never a real-looking username, when the bot login is unknown or not a valid slug", () => {
+    for (const botLogin of [undefined, "", "[bot]", "bad slug[bot]", "x`y[bot]"]) {
+      const body = renderTriageComment(RUN, [item(1, { verdict: "test_bug", confidence: 0.9 })], { fixHints: true, botLogin });
+      expect(body).toContain("- `@<your-app> fix 1`");
+      expect(body.replace(/`[^`\n]*`/g, "")).not.toMatch(/@\w/);
+    }
   });
 
   it("parseTriageData round-trips a rendered comment authored by the bot", () => {

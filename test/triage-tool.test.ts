@@ -162,11 +162,12 @@ describe("upsertComment", () => {
   it("adds fix hints only when FIXER_PROOF_SECRET is set", async () => {
     writePr([]);
     await upsertComment(RUN_ID, PR, [{ ...failure }], { items: [{ ...modelResult.items[0], verdict: "test_bug" }] }, 0);
-    expect(String(writes()[0].body)).not.toContain("@qa-lead fix");
+    expect(String(writes()[0].body)).not.toContain("Fix hints:");
 
     vi.stubEnv("FIXER_PROOF_SECRET", "synthetic-proof-secret");
     await upsertComment(RUN_ID, PR, [{ ...failure }], { items: [{ ...modelResult.items[0], verdict: "test_bug" }] }, 0);
-    expect(String(writes()[1].body)).toContain("@qa-lead fix 1");
+    expect(String(writes()[1].body)).toContain("- `@qa-agent-fixture fix 1`");
+    expect(String(writes()[1].body)).not.toContain("qa-lead");
   });
 
   it("rejects an invalid run id or pr before any port call", async () => {

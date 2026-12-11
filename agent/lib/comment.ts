@@ -19,7 +19,18 @@ export type RenderTriageOptions = {
   truncated?: number;
   fixMinConfidence?: number;
   fixHints?: boolean;
+  /** Login of the running GitHub App (`<slug>[bot]`); the fix hint is built from its slug. */
+  botLogin?: string;
 };
+
+const FIX_HINT_PLACEHOLDER = "<your-app>";
+const APP_SLUG = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
+
+/** The App slug from a bot login, or a placeholder: never a real-looking username. */
+function hintHandle(botLogin: string | undefined): string {
+  const slug = (botLogin ?? "").replace(/\[bot\]$/, "");
+  return APP_SLUG.test(slug) ? slug : FIX_HINT_PLACEHOLDER;
+}
 
 export function triageMarker(runId: string): string {
   return `<!-- qa-agent:triage run=${runId} -->`;
@@ -96,7 +107,9 @@ export function renderTriageComment(runId: string, triage: Triage[], opts: Rende
   }
 
   if (opts.fixHints === true) {
-    const hints = triage.filter((t) => qualifiesForFix(t, fixMin)).map((t) => `- @qa-lead fix ${t.index}`);
+    // A code span: a bare @mention would notify whichever GitHub user owns that name.
+    const handle = hintHandle(opts.botLogin);
+    const hints = triage.filter((t) => qualifiesForFix(t, fixMin)).map((t) => `- \`@${handle} fix ${t.index}\``);
     if (hints.length > 0) {
       lines.push("", "Fix hints:", ...hints);
     }
