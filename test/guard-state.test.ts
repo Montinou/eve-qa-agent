@@ -158,6 +158,39 @@ describe("comment folding", () => {
     expect(again.state.investigations).toEqual([`${same}#abc`, `${same}#def`]);
   });
 
+  it("mute and investigated markers for an integrity fingerprint round-trip; forged shapes and user authors do not", () => {
+    const id = "integrity:orders-without-items";
+    const mute = comment(10, muteMarker(id, at(2)), botAuthor);
+    const inv = comment(11, investigatedMarker(id, NOW.toISOString()), botAuthor);
+    const out = foldComments(emptyState(), [mute, inv], BOT, NOW, 168);
+    expect(out.mutes).toEqual({ [id]: at(2) });
+    expect(isMuted(id, out.mutes, NOW)).toBe(true);
+    expect(out.state.investigations).toEqual([`${NOW.toISOString()}#${id}`]);
+
+    const byUser = foldComments(
+      emptyState(),
+      [comment(12, muteMarker(id, at(2)), userAuthor), comment(13, investigatedMarker(id, NOW.toISOString()), userAuthor)],
+      BOT,
+      NOW,
+      168,
+    );
+    expect(byUser.mutes).toEqual({});
+    expect(byUser.state.investigations).toEqual([]);
+    expect(byUser.ignored).toBe(2);
+
+    for (const bad of ["integrity:A B", "integrity:Orders", "integrity:", `integrity:${"a".repeat(61)}`]) {
+      const forged = foldComments(
+        emptyState(),
+        [comment(14, muteMarker(bad, at(2)), botAuthor), comment(15, investigatedMarker(bad, NOW.toISOString()), botAuthor)],
+        BOT,
+        NOW,
+        168,
+      );
+      expect(forged.mutes).toEqual({});
+      expect(forged.state.investigations).toEqual([]);
+    }
+  });
+
   it("investigationTime reads the iso part of an entry and is NaN when unparseable", () => {
     const t = NOW.getTime();
     expect(investigationTime(`${NOW.toISOString()}#abc`)).toBe(t);

@@ -122,6 +122,24 @@ describe("guard-decide", () => {
     expect(chronicFingerprints(six, NOW, {}, cfg).has("fp2")).toBe(true);
   });
 
+  it("a long window past the retained sweep cap scores the share over the retained sweeps only", () => {
+    // 1440 hourly sweeps, but only the newest 1000 are retained. The fingerprint appears in 5 of every 12
+    // sweeps (600 of 1440, 41.7%): below the 0.5 ratio. Counting all its 600 samples against the 1000
+    // retained sweeps would score 0.6 and mark it chronic.
+    const cfg = { windowHours: 1440, ratio: 0.5, errorRate: 0.05, minSweeps: 6 };
+    const retained = Array.from({ length: 1000 }, (_, n) => -n);
+    const samples: Array<[number, number]> = Array.from({ length: 1440 }, (_, n) => n)
+      .filter((n) => n % 12 < 5)
+      .map((n) => [-n, 1]);
+    expect(samples).toHaveLength(600);
+    const s = stateWith(retained, { fpSlow: entry(null, samples) });
+    expect(chronicFingerprints(s, NOW, {}, cfg).has("fpSlow")).toBe(false);
+
+    const often: Array<[number, number]> = retained.filter((h) => h % 12 > -7).map((h) => [h, 1]);
+    const chronic = stateWith(retained, { fpOften: entry(null, often) });
+    expect(chronicFingerprints(chronic, NOW, {}, cfg).has("fpOften")).toBe(true);
+  });
+
   it("with empty volume only the sweep share applies", () => {
     const cfg = { windowHours: 24, ratio: 0.5, errorRate: 0.05, minSweeps: 3 };
     const s = stateWith([-5, -4, -3, -2, -1, 0], {

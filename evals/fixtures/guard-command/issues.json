@@ -1,0 +1,34 @@
+[
+  {
+    "number": 1,
+    "title": "Guard state",
+    "body": "<!-- qa-agent:guard-state -->\n```json\n{\n  \"version\": 1,\n  \"lastSweepAt\": \"2026-12-10T08:00:00.000Z\",\n  \"sweepTimes\": [\n    \"2026-12-10T08:00:00.000Z\"\n  ],\n  \"investigations\": [],\n  \"fingerprints\": {\n    \"5e2a8c1f9b04d7e36a1c8f2d5b7e90a4c3f6d1b8e2a70c49d5f3b6e1a8c20d74\": {\n      \"class\": \"user_facing\",\n      \"route\": \"/api/orders\",\n      \"summary\": \"order failed\",\n      \"lastAlertAt\": null,\n      \"lastSeenAt\": \"2026-12-10T08:00:00.000Z\",\n      \"samples\": [\n        {\n          \"at\": \"2026-12-10T08:00:00.000Z\",\n          \"failures\": 30,\n          \"volume\": null\n        }\n      ],\n      \"chronic\": false\n    }\n  }\n}\n```\n",
+    "state": "open",
+    "labels": [
+      "qa-guard"
+    ],
+    "author": {
+      "login": "qa-agent-fixture[bot]",
+      "type": "Bot"
+    },
+    "createdAt": "2026-12-10T08:00:00.000Z",
+    "updatedAt": "2026-12-10T08:00:00.000Z",
+    "closedAt": null
+  },
+  {
+    "number": 2,
+    "title": "[guard] order failed",
+    "body": "<!-- qa-agent:fp=5e2a8c1f9b04d7e36a1c8f2d5b7e90a4c3f6d1b8e2a70c49d5f3b6e1a8c20d74 -->\n\nSynthetic finding used by the guard_command evals.\n",
+    "state": "open",
+    "labels": [
+      "qa-guard"
+    ],
+    "author": {
+      "login": "qa-agent-fixture[bot]",
+      "type": "Bot"
+    },
+    "createdAt": "2026-12-10T08:00:00.000Z",
+    "updatedAt": "2026-12-10T08:00:00.000Z",
+    "closedAt": null
+  }
+]

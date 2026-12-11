@@ -1,0 +1,7 @@
+{
+  "/api/health/integrity": {
+    "orders": { "withoutItems": 3 },
+    "carts": { "negativeTotal": 0 },
+    "products": { "duplicateSku": 0 }
+  }
+}

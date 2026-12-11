@@ -11,6 +11,8 @@ const SUBAGENTS = ["test-selector", "failure-triager", "test-fixer", "prod-watch
 // Tool names in this app are snake_case (select_tests, guard_sweep, ...), so every snake_case word is tool-like.
 const TOOL_LIKE = /\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b/g;
 
+const EXPECTED_PROMPT = "Call `guard_sweep` with mode `sweep`, then call `integrity_check`, and nothing else.";
+
 // Parses a markdown schedule: `---` front matter with `key: "value"` lines, then the prompt body.
 // Accepts LF and CRLF line endings.
 function parseSchedule(src: string): { meta: Record<string, string>; prompt: string } {
@@ -49,6 +51,16 @@ describe("guard-sweep schedule", () => {
     }
   });
 
+  it("the guard-sweep prompt names guard_sweep before integrity_check", () => {
+    const { prompt } = loadSchedule();
+    const sweep = prompt.indexOf("`guard_sweep`");
+    const integrity = prompt.indexOf("`integrity_check`");
+    expect(sweep).toBeGreaterThanOrEqual(0);
+    expect(integrity).toBeGreaterThan(sweep);
+    expect(prompt).toMatch(/mode `sweep`/);
+    expect(prompt).toMatch(/and nothing else\.$/);
+  });
+
   it("its prompt names no subagent", () => {
     const { prompt } = loadSchedule();
     for (const name of SUBAGENTS) {
@@ -60,7 +72,7 @@ describe("guard-sweep schedule", () => {
     const src = readFileSync(GUARD_SWEEP, "utf8").replace(/\n/g, "\r\n");
     const { meta, prompt } = parseSchedule(src);
     expect(meta.cron).toBe("0 * * * *");
-    expect(prompt).toBe("Call `guard_sweep` with mode `sweep` and nothing else.");
+    expect(prompt).toBe(EXPECTED_PROMPT);
   });
 });
 

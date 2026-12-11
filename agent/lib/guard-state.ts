@@ -14,8 +14,10 @@ const INVESTIGATION_TTL_MS = HOUR_MS;
 const JSON_FENCE = /```json\n([\s\S]*?)\n```/;
 const FP_RE = /<!-- qa-agent:fp=([A-Za-z0-9_-]+) -->/;
 const INTEGRITY_RE = /<!-- qa-agent:integrity id=(\S+) -->/;
-const MUTE_RE = /<!-- qa-agent:mute fp=([A-Za-z0-9_-]+) until=(\S+) -->/g;
-const INVESTIGATED_RE = /<!-- qa-agent:investigated fp=([A-Za-z0-9_-]+) at=([^\s#]+) -->/g;
+// The fingerprint is a 64-hex or `integrity:<id>` (the guard-command shape), besides the legacy token.
+const MARKER_FP = "((?:integrity:[a-z0-9-]{1,60})|[A-Za-z0-9_-]+)";
+const MUTE_RE = new RegExp(`<!-- qa-agent:mute fp=${MARKER_FP} until=(\\S+) -->`, "g");
+const INVESTIGATED_RE = new RegExp(`<!-- qa-agent:investigated fp=${MARKER_FP} at=([^\\s#]+) -->`, "g");
 
 export const fpMarker = (fp: string): string => `<!-- qa-agent:fp=${fp} -->`;
 export const integrityMarker = (id: string): string => `<!-- qa-agent:integrity id=${id} -->`;
