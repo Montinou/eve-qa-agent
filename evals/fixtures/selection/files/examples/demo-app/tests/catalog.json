@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "specsHash": "fixture-hash",
+  "ignore": ["docs/**"],
+  "entries": [
+    {
+      "spec": "tests/checkout.spec.ts",
+      "area": "checkout",
+      "tags": ["@critical"],
+      "covers": ["src/payments/**", "src/checkout/**"]
+    },
+    {
+      "spec": "tests/auth.spec.ts",
+      "area": "auth",
+      "tags": ["@smoke"],
+      "covers": ["src/auth/**"]
+    }
+  ]
+}
